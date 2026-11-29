@@ -13,7 +13,7 @@ const (
 	DefaultDays = 400
 	// MaxDays 回看天数上限（文件本身最多保留 dayKeep 天）。
 	MaxDays = 3650
-	// HourWindow 小时槽窗口长度（168h = 7×24：够「7 日」的 168 根小时柱；「当日」24 根自然覆盖）。
+	// HourWindow 小时槽窗口长度（168h = 7×24：够「7 日」的 168 根小时柱；「24 小时」24 根自然覆盖）。
 	HourWindow = 168
 )
 

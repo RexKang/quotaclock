@@ -19,7 +19,7 @@ const (
 	// 取 90 分钟是因为单 key 的采集周期可能被同平台多 key 等分成 interval_base_s÷N
 	// （默认 300s÷3 = 100s），要容得下若干轮失败或一次短暂停机。
 	gapThreshold = 90 * time.Minute
-	// hourKeepDays 小时槽保留天数（供「当日」视图与跨零点的小时差）。
+	// hourKeepDays 小时槽保留天数（供「24 小时 / 7 日」小时粒度视图与跨零点的小时差）。
 	hourKeepDays = 14
 	// dayKeep 天记录保留上限（约 2.2 年，超出后丢最旧的）。
 	dayKeep = 800
@@ -227,7 +227,7 @@ func (s *Store) dayLocked(k *persist.TrendKey, at time.Time) *persist.TrendDay {
 	return &k.Days[len(k.Days)-1]
 }
 
-// updateHourLocked 更新小时槽（当日视图的数据源）。
+// updateHourLocked 更新小时槽（「24 小时 / 7 日」小时粒度视图的数据源）。
 func (s *Store) updateHourLocked(k *persist.TrendKey, at time.Time, ex Extracted, delta float64, isReset, hourHasPrev bool) {
 	slot := at.Format(hourLayout)
 	n := len(k.Hours)

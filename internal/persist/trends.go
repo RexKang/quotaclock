@@ -43,7 +43,7 @@ type TrendKey struct {
 	FirstAt  string      `json:"first_at,omitempty"`
 	LastAt   string      `json:"last_at,omitempty"`
 	Days     []TrendDay  `json:"days"`  // 按日期升序，长期保留（上限见 trend.dayKeep 天）
-	Hours    []TrendHour `json:"hours"` // 按小时槽升序，滚动保留（供「当日」视图）
+	Hours    []TrendHour `json:"hours"` // 按小时槽升序，滚动保留（供「24 小时 / 7 日」视图）
 }
 
 // TrendDay 某一天的聚合：采样点数、缺口数、以及当日峰值/增量与余额差。
@@ -78,7 +78,7 @@ type TrendBalance struct {
 	Currency string   `json:"currency,omitempty"`
 }
 
-// TrendHour 单小时槽的聚合（当日视图；余额类存该小时最后一个余额，消费由前端做小时差）。
+// TrendHour 单小时槽的聚合（小时粒度视图；余额类存该小时最后一个余额，消费由前端做小时差）。
 type TrendHour struct {
 	Slot    string       `json:"slot"` // YYYY-MM-DDTHH（本地时区）
 	Pct     *TrendMetric `json:"pct,omitempty"`
