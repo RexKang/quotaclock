@@ -27,6 +27,7 @@ type Export struct {
 	Listen    Listen           `json:"listen"`
 	Collector Collector        `json:"collector"`
 	Balance   Balance          `json:"balance"`
+	Board     Board            `json:"board"`
 	Auth      ExportAuth       `json:"auth"`
 	Providers []ExportProvider `json:"providers"`
 }
@@ -60,6 +61,7 @@ func BuildExport(f *File, unseal func(cipher string) (string, error)) (*Export, 
 		Listen:    f.Listen,
 		Collector: f.Collector,
 		Balance:   NormalizeBalance(f.Balance),
+		Board:     NormalizeBoard(f.Board),
 		Auth:      ExportAuth{Mode: f.Auth.Mode},
 		Providers: []ExportProvider{},
 	}

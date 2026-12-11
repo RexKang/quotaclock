@@ -11,8 +11,8 @@ import "strconv"
 
 // CurrentVersion 是当前配置 schema 版本
 // （2 = v0.1，3 = v0.2.0~v0.2.4，4 = v0.2.5：平台预设 + 同平台多 key，
-// 5 = v0.3.0：新增余额展示设置 balance）。
-const CurrentVersion = 5
+// 5 = v0.3.0：新增余额展示设置 balance，6 = v0.6.0：新增看板分组排序 board）。
+const CurrentVersion = 6
 
 // AuthMode 常量。
 const (
@@ -66,6 +66,68 @@ type Balance struct {
 
 // DefaultBalance 默认：满额 100（元）、绿 ≥50%、黄 ≥20%。
 func DefaultBalance() Balance { return Balance{Full: 100, GreenPct: 50, WarnPct: 20} }
+
+// ---------- 看板分组与排序（v0.6.0，board 段） ----------
+
+// 分组方式常量。
+const (
+	BoardGroupByPlatform = "platform" // 按内置平台聚合（默认）
+	BoardGroupByStatus   = "status"   // 按采集状态聚合
+	BoardGroupByCustom   = "custom"   // 按命名分组 + 拖拽顺序聚合
+)
+
+// BoardGroup 自定义分组：一个命名组。Keys 是成员 runtime id（<platform>.<keyID>）
+// 的**集合**（顺序不承载展示语义，展示顺序见 Board.Order）。
+type BoardGroup struct {
+	ID   string   `json:"id"`
+	Name string   `json:"name"`
+	Keys []string `json:"keys"`
+}
+
+// Board 看板分组与排序：纯展示配置，采集器与快照无感，渲染全在前端。
+//
+// GroupBy 缺省（""）归一为 platform；custom 模式下组头按 Groups 切片顺序出现，
+// 组内成员与未分组 Key 一律按 Order 排序——Order 里没有的 id 按添加顺序排在末尾
+// （新添 Key 不必回写 Order 也能出现）。
+type Board struct {
+	GroupBy string       `json:"group_by"`
+	Groups  []BoardGroup `json:"groups,omitempty"`
+	Order   []string     `json:"order,omitempty"`
+}
+
+// DefaultBoard 默认按平台分组。
+func DefaultBoard() Board { return Board{GroupBy: BoardGroupByPlatform} }
+
+// NormalizeBoard 空 group_by 归一为默认（旧客户端不带 board、手改配置漏字段时的零值兜底）。
+func NormalizeBoard(b Board) Board {
+	if b.GroupBy == "" {
+		b.GroupBy = BoardGroupByPlatform
+	}
+	return b
+}
+
+// SanitizeBoard 剔除指向已不存在 Key 的成员与顺序项（删除 Key 的数据层兜底：
+// 绕过 UI 的直写 PUT 也不在配置里留孤儿引用；与 purgeRemovedTrends 同思路）。
+// alive 为 runtime id 集合；空组保留（用户可能先建组再拖入 Key）。
+func SanitizeBoard(b Board, alive map[string]bool) Board {
+	for i := range b.Groups {
+		keys := b.Groups[i].Keys[:0]
+		for _, id := range b.Groups[i].Keys {
+			if alive[id] {
+				keys = append(keys, id)
+			}
+		}
+		b.Groups[i].Keys = keys
+	}
+	order := b.Order[:0]
+	for _, id := range b.Order {
+		if alive[id] {
+			order = append(order, id)
+		}
+	}
+	b.Order = order
+	return b
+}
 
 // DefaultCollector 返回 PRD 默认值（300s + 5~25s 抖动，错峰 1~5s，×2 封顶 1800s）。
 func DefaultCollector() Collector {
@@ -132,6 +194,7 @@ type File struct {
 	Listen    Listen         `json:"listen"`
 	Collector Collector      `json:"collector"`
 	Balance   Balance        `json:"balance"` // v0.3.0：余额展示设置
+	Board     Board          `json:"board"`   // v0.6.0：看板分组与排序
 	Auth      FileAuth       `json:"auth"`
 	Providers []FileProvider `json:"providers"`
 }
@@ -173,6 +236,7 @@ type View struct {
 	Listen    Listen         `json:"listen"`
 	Collector Collector      `json:"collector"`
 	Balance   Balance        `json:"balance"` // v0.3.0：看板渲染余额卡要用
+	Board     Board          `json:"board"`   // v0.6.0：看板分组与排序（前端渲染分组用）
 	Auth      ViewAuth       `json:"auth"`
 	Providers []ViewProvider `json:"providers"`
 	Platforms []ViewPlatform `json:"platforms"` // 内置平台目录（前端下拉用，非敏感）
@@ -214,11 +278,16 @@ type PutAuth struct {
 }
 
 // Put PUT /api/config 请求体（全量替换）。
+//
+// Board 用指针：**缺席 = 保留服务端现值**（与「token 空 = 保留原值」同一合并语义），
+// 让不感知 board 的旧页面/旧导出文件保存时不会把分组清掉；显式给出（含空 groups）
+// 才整体替换。
 type Put struct {
 	Version   int           `json:"version"`
 	Listen    Listen        `json:"listen"`
 	Collector Collector     `json:"collector"`
 	Balance   Balance       `json:"balance"` // v0.3.0
+	Board     *Board        `json:"board,omitempty"` // v0.6.0
 	Auth      PutAuth       `json:"auth"`
 	Providers []PutProvider `json:"providers"`
 }

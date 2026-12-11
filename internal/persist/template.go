@@ -25,6 +25,7 @@ func Template() (*config.File, error) {
 		Version:   config.CurrentVersion,
 		Listen:    config.DefaultListen(),
 		Collector: config.DefaultCollector(),
+		Board:     config.DefaultBoard(),
 		Auth:      config.FileAuth{Mode: config.AuthModeAdmin, PasswordHash: hash},
 		Providers: []config.FileProvider{},
 	}, nil

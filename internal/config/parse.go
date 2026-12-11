@@ -17,6 +17,7 @@ type putWire struct {
 	Listen    Listen        `json:"listen"`
 	Collector Collector     `json:"collector"`
 	Balance   Balance       `json:"balance"` // v0.3.0
+	Board     *Board        `json:"board,omitempty"` // v0.6.0：缺席 = 保留现值（见 Put 注释）
 	Auth      putAuthWire   `json:"auth"`
 	Providers []putProvWire `json:"providers"`
 	// 导出文件自带的人类可读说明（v0.3.0）：容忍并剥离，
@@ -71,6 +72,7 @@ func ParsePut(body []byte) (*Put, error) {
 		Listen:    w.Listen,
 		Collector: w.Collector,
 		Balance:   w.Balance,
+		Board:     w.Board,
 		Auth:      PutAuth{Mode: w.Auth.Mode, Password: w.Auth.Password},
 	}
 	if w.Auth.PasswordHash != "" {

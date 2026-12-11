@@ -633,6 +633,20 @@ func (s *Server) mergeForSave(old *config.File, put *config.Put) (*config.File, 
 		}
 		newFile.Providers = append(newFile.Providers, fp)
 	}
+	// board（v0.6.0）：缺席 = 保留服务端现值（旧页面/旧导出文件不带 board 时不清分组）；
+	// 成员与顺序里指向已删 Key 的孤儿引用在此清掉（直写 PUT 的数据层兜底）。
+	nb := put.Board
+	if nb == nil {
+		nb = &old.Board
+	}
+	alive := map[string]bool{}
+	for i := range newFile.Providers {
+		fp := &newFile.Providers[i]
+		for j := range fp.AccessKeys {
+			alive[config.RuntimeID(fp.Platform, fp.AccessKeys[j].ID)] = true
+		}
+	}
+	newFile.Board = config.SanitizeBoard(config.NormalizeBoard(*nb), alive)
 	// flag 覆盖保持（-interval/-addr/-port > config，即使保存后本进程内仍覆盖）
 	s.applyOverrides(&newFile.Listen, &newFile.Collector)
 	return newFile, masks, nil

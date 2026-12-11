@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/RexKang/quotaclock/internal/config"
 )
 
 // TestExportEndpoint（v0.3.0）：导出配置的权限、响应头与内容。
@@ -69,8 +71,12 @@ func TestExportEndpoint(t *testing.T) {
 	if ex["_note"] == nil || ex["balance"] == nil {
 		t.Fatalf("导出应含 _note 与 balance: %v", ex)
 	}
-	if v, ok := ex["version"].(float64); !ok || v != 5 {
-		t.Fatalf("导出应为当前 schema 版本 5: %v", ex["version"])
+	if v, ok := ex["version"].(float64); !ok || v != float64(config.CurrentVersion) {
+		t.Fatalf("导出应为当前 schema 版本 %d: %v", config.CurrentVersion, ex["version"])
+	}
+	// v0.6.0：board 段随导出走（换机导入后分组不丢）
+	if b, ok := ex["board"].(map[string]any); !ok || b["group_by"] == nil {
+		t.Fatalf("导出应含 board 段: %v", ex["board"])
 	}
 
 	// 同一时刻的脱敏视图仍必须是掩码（导出不影响 GET 的脱敏语义）

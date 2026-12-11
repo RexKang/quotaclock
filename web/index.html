@@ -202,7 +202,7 @@
   .banner.err { background: var(--err-bg); border-color: var(--err-bd3); color: var(--err); font-weight: 600; }
 
   /* 首页：平台额度总览（v0.3.0 卡片 = 300×268，固定三槽 5h/W/M + 右上角最大区间环 + footer） */
-  .home-grid { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+  .home-grid { display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
   .prov-card {
     width: 300px; height: 268px; flex: none;
     background: var(--card); border: 1px solid var(--border); border-radius: 12px;
@@ -304,7 +304,7 @@
   /* ---------- 趋势页（v0.4.0）：每个 AK 一张卡，尺寸对齐总览卡 ----------
      总览卡实测 300×268 → 趋势卡 = 2.5×300 宽 × 268 高（750×268），一行两张（gap 14px）。
      内部预算：padding 12+10 / 卡头 30 / 间距 6 / 图区 188（柱区 166 + 轴行 22）/ 间距 6 / 页脚 16 = 268。 */
-  #trendList { display: flex; flex-wrap: wrap; gap: 14px; }
+  #trendList { display: flex; flex-direction: column; gap: 14px; }
   .tcard { width: 750px; height: 268px; background: var(--card); border: 1px solid var(--border);
            border-radius: 12px; padding: 12px 14px 10px; display: flex; flex-direction: column; }
   .thead { display: flex; align-items: center; gap: 10px; height: 30px; flex: none; }
@@ -427,6 +427,48 @@
   .toast.show { opacity: 1; }
 
   footer { margin-top: auto; padding-top: 18px; color: var(--muted); font-size: 12.5px; font-family: var(--mono); display: flex; gap: 16px; flex-wrap: wrap; }
+
+/* ---------- v0.6.0 分组与排序：组头 / 分段控件 / 全屏设置 / 拖拽编辑器（设计稿 design/v1 移植） ---------- */
+.page-title{font-size:20px;font-weight:700;letter-spacing:-.2px;margin:0 0 14px;flex:none}
+.seg{display:flex;gap:3px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:3px}
+.seg button{background:none;color:var(--muted);font-weight:400;font-size:13px;padding:4px 11px;border-radius:8px}
+.seg button.active{background:var(--accent);color:#fff;font-weight:500}
+.seg-label{font-size:13px;color:var(--muted);margin-right:2px}
+.band{flex:none;display:flex;flex-direction:column;gap:8px}
+.band-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;
+  background:var(--card2);border:1px solid var(--border);border-radius:10px}
+.band-name{font-size:15px;font-weight:500;color:var(--text-strong)}
+.band-count{font-size:12px;color:var(--muted)}
+.band-cards{display:flex;flex-wrap:wrap;gap:14px}
+.acts{display:flex;align-items:center;gap:10px;margin-top:14px;flex:none}
+.acts .hint{font-size:12.5px;color:var(--muted)}
+.blk{margin-bottom:16px;flex:none}
+.blk-title{font-size:16px;font-weight:600;margin-bottom:10px}
+.blk-hint{font-size:13px;color:var(--muted);line-height:1.6;margin-top:8px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;min-height:0}
+.editor{display:grid;grid-template-columns:300px 320px 1fr;gap:14px;flex:1 1 auto;min-height:0}
+.ed-head{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;margin-bottom:10px}
+.ed-head .count{font-size:12px;color:var(--muted);font-weight:400}
+.ed-head button{margin-left:auto;font-size:12.5px;font-weight:400;padding:4px 9px}
+.grp{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;
+  border:1px solid var(--border);background:var(--card2);font-size:13.5px;margin-bottom:6px}
+.grp.sel{border-color:var(--hover-line)}
+.grp.drop{border-style:dashed;border-color:var(--hover-line)}
+.grip{color:var(--muted);font-size:12px;letter-spacing:1px;flex:none}
+.g-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-count{font-size:12px;color:var(--muted)}
+.g-act{background:none;color:var(--muted);font-size:12.5px;font-weight:400;padding:2px 6px;border-radius:4px}
+.member{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;
+  border:1px solid var(--border);background:var(--card2);font-size:13.5px;margin-bottom:6px}
+.m-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member.drop{border-style:dashed;border-color:var(--hover-line);background:none;color:var(--muted);
+  justify-content:center;font-size:12.5px;padding:9px 10px}
+.badge{width:24px;height:24px;border-radius:4px;background:var(--card);border:1px solid var(--border);
+  color:var(--text-2);font-size:12px;font-weight:600;display:flex;align-items:center;
+  justify-content:center;flex:none;font-family:var(--mono)}
+.grp-head{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.grp-head .ln{flex:1;height:1px;background:var(--divider)}
+.pool{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 </style>
 </head>
 <body>
@@ -437,9 +479,11 @@
     <button id="tabHome" class="active">总览</button>
     <button id="tabTrend">趋势</button>
     <button id="tabApi">接口</button>
+    <button id="tabSettings">设置</button>
   </div>
   <div style="flex:1"></div>
   <select id="providerSel" title="切换平台" style="display:none"></select>
+  <div class="seg" id="segRange" style="display:none" title="全页统一的区间（v0.6.0：不再每卡单独调）"></div>
   <button id="refreshBtn">刷新</button>
   <button id="settingsBtn" class="ghost" style="display:none">设置</button>
   <button id="authBtn" class="ghost" style="display:none">登录</button>
@@ -454,6 +498,9 @@
 <div id="viewHome">
   <div class="status-line">
     <span id="connHome"><span class="dot"></span>未连接</span>
+    <span style="flex:1"></span>
+    <span class="seg-label">分组</span>
+    <div class="seg" id="segGroupHome"></div>
   </div>
   <div id="homeGrid" class="home-grid"></div>
   <div id="emptyHome" class="empty">还没有配置任何平台。到「设置」里添加一个平台的 token，保存后采集器会自动拉取数据~</div>
@@ -463,6 +510,9 @@
   <div class="status-line">
     <span id="connTrend"><span class="dot"></span></span>
     <button id="btnTrendClear" class="clearbtn" title="清空全部趋势数据（不可恢复）">清空趋势数据</button>
+    <span style="flex:1"></span>
+    <span class="seg-label">分组</span>
+    <div class="seg" id="segGroupTrend"></div>
   </div>
   <div id="trendTip" class="ttip"></div>
   <div class="tlegend">
@@ -484,14 +534,14 @@
   <pre id="rawData"></pre>
 </div>
 
-<!-- 设置弹窗（v0.2.5 三标签：平台管理 / 采集与服务 / 账户安全） -->
-<div class="modal-mask" id="settingsModal">
-  <div class="modal">
-    <h2>设置</h2>
+<!-- 设置页（v0.6.0：弹窗升级为全屏第四页签；标签：平台管理 / 采集与服务 / 账户安全 / 看板显示） -->
+<section id="viewSettings" style="display:none">
+    <div class="page-title">设置</div>
     <div class="settings-tabs">
       <button id="stabPlatform" class="active">平台管理</button>
       <button id="stabService">采集与服务</button>
       <button id="stabAccount">账户安全</button>
+      <button id="stabBoard">看板显示</button>
     </div>
 
     <!-- 标签一：平台管理 -->
@@ -603,14 +653,29 @@
       </div>
     </div>
 
-    <div class="modal-actions">
-      <button id="saveBtn">保存</button>
-      <span class="spacer"></span>
-      <button id="closeModalBtn" class="ghost">关闭</button>
+    <!-- 标签四：看板显示（v0.6.0 分组与排序） -->
+    <div class="pane" id="paneBoard">
+      <div class="blk">
+        <div class="blk-title">分组方式</div>
+        <div class="segline">
+          <div class="seg" id="segGroupBoard"></div>
+          <span class="blk-hint" id="boardModeHint" style="margin-top:0"></span>
+        </div>
+        <div class="blk-hint">平台：按内置平台聚合（默认）。状态：按采集状态聚合，异常项聚在一起。自定义：按下方的命名分组与拖拽顺序聚合，总览与趋势同步生效。</div>
+      </div>
+      <div class="editor" id="boardEditor"></div>
+      <div class="acts">
+        <button id="saveBoardBtn">保存分组与顺序</button>
+        <span class="hint">拖拽与改名后即时保存；总览、趋势两页同步生效。</span>
+      </div>
+    </div>
+
+    <div class="acts">
+      <button id="saveBtn">保存全部更改</button>
+      <span class="hint">仅「账户安全」需要登录；其余改动保存后立即生效。</span>
     </div>
     <div class="settings-error" id="settingsError"></div>
-  </div>
-</div>
+</section>
 
 <!-- 登录弹窗 -->
 <div class="modal-mask" id="loginModal">
@@ -1289,6 +1354,118 @@ function ringMainHtml(lines) {
       <span class="cap">${SLOT_CODE[max.it.label] || esc(max.it.label)}</span></div>`;
 }
 
+/* ---------- v0.6.0 分组与排序：分桶 / 分段控件 / 保存 ----------
+ * 分组状态存服务端 config.board（b 方案），经 GET /api/config 带回；
+ * 总览、趋势、设置三处控件共享同一状态，改动走全量 PUT（cfgPutBody）。 */
+const BOARD_MODES = [
+  { key: 'platform', label: '平台', hint: '按内置平台聚合（默认）' },
+  { key: 'status', label: '状态', hint: '按采集状态聚合，异常项聚在一起' },
+  { key: 'custom', label: '自定义', hint: '按命名分组与拖拽顺序聚合' },
+];
+const STATUS_RANK = ['正常', '缓存数据', '等待采集', '采集异常', '采集失败', 'Key 失效'];
+
+function boardCfg() { return (cfgView && cfgView.board) || { group_by: 'platform' }; }
+function groupByMode() {
+  const g = boardCfg().group_by;
+  return BOARD_MODES.some(m => m.key === g) ? g : 'platform';
+}
+function boardSegHtml() {
+  const mode = groupByMode();
+  return BOARD_MODES.map(m =>
+    `<button data-seg="${m.key}" title="${esc(m.hint)}" class="${m.key === mode ? 'active' : ''}">${m.label}</button>`).join('');
+}
+function renderGroupSegs() {
+  const html = boardSegHtml();
+  ['#segGroupHome', '#segGroupTrend', '#segGroupBoard'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.innerHTML = html;
+  });
+  const hint = $('#boardModeHint');
+  if (hint) hint.textContent = '当前：' + (BOARD_MODES.find(m => m.key === groupByMode()) || {}).label;
+}
+
+// boardBuckets 把在采 Key 按当前分组方式分桶；返回 [{title, items}]，顺序即组头顺序。
+// platform：按平台、首见序（= 配置序）；status：固定秩；custom：组切片序 + 未分组殿后。
+function boardBuckets(provs) {
+  const mode = groupByMode();
+  if (mode === 'status') return statusBuckets(provs);
+  if (mode === 'custom') return customBuckets(provs);
+  const names = {};
+  ((cfgView && cfgView.platforms) || []).forEach(x => { names[x.id] = x.name; });
+  const order = [], byKey = {};
+  for (const prov of provs) {
+    const pid = (prov.id || '').split('.')[0];
+    if (!byKey[pid]) { byKey[pid] = []; order.push(pid); }
+    byKey[pid].push(prov);
+  }
+  return order.map(pid => ({ title: names[pid] || pid, items: byKey[pid] }));
+}
+
+function statusBuckets(provs) {
+  const byText = {}, order = [];
+  for (const prov of provs) {
+    const t = statusMeta(prov).text;
+    if (!byText[t]) { byText[t] = []; order.push(t); }
+    byText[t].push(prov);
+  }
+  order.sort((a, b) => {
+    const ra = STATUS_RANK.indexOf(a), rb = STATUS_RANK.indexOf(b);
+    return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb);
+  });
+  return order.map(t => ({ title: t, items: byText[t] }));
+}
+
+// orderIndexMap / sortByIds：自定义模式按 board.order 排序；
+// 不在 order 里的（新添 Key）按添加顺序排在末尾（稳定排序保序）。
+function orderIndexMap() {
+  const m = new Map();
+  ((boardCfg().order) || []).forEach((id, i) => m.set(id, i));
+  return m;
+}
+function sortByIds(items, idx) {
+  return items.slice().sort((a, b) => {
+    const ia = idx.has(a.id) ? idx.get(a.id) : 1e9;
+    const ib = idx.has(b.id) ? idx.get(b.id) : 1e9;
+    return ia - ib;
+  });
+}
+function customBuckets(provs) {
+  const b = boardCfg();
+  const idx = orderIndexMap();
+  const inGroup = new Set();
+  const buckets = [];
+  for (const g of (b.groups || [])) {
+    const items = sortByIds(provs.filter(p => {
+      if ((g.keys || []).includes(p.id)) { inGroup.add(p.id); return true; }
+      return false;
+    }), idx);
+    buckets.push({ title: g.name, items });
+  }
+  const rest = sortByIds(provs.filter(p => !inGroup.has(p.id)), idx);
+  if (rest.length) buckets.push({ title: '未分组', items: rest });
+  return buckets;
+}
+
+// renderBands 把分桶结果写成「组头 + 卡片行」结构，返回每张卡的落位容器。
+function renderBands(container, buckets) {
+  const containerFor = {};
+  for (const bucket of buckets) {
+    const band = document.createElement('div');
+    band.className = 'band';
+    const head = document.createElement('div');
+    head.className = 'band-head';
+    head.innerHTML = `<span class="band-name">${esc(bucket.title)}</span>` +
+      `<span class="band-count">${bucket.items.length} 个 Key</span>`;
+    const cards = document.createElement('div');
+    cards.className = 'band-cards';
+    band.appendChild(head);
+    band.appendChild(cards);
+    container.appendChild(band);
+    for (const prov of bucket.items) containerFor[prov.id] = cards;
+  }
+  return containerFor;
+}
+
 function renderHomeGrid() {
   const grid = $('#homeGrid');
   // 折叠状态与展开/收起是纯本地状态：重绘前记住哪些是收起的（不依赖服务端）
@@ -1301,7 +1478,9 @@ function renderHomeGrid() {
   empty.textContent = all.length
     ? `所有平台都已停用（共 ${all.length} 个）。到「设置 → 平台管理」勾选「启用该凭据」即可恢复采集~`
     : '还没有配置任何平台。到「设置」里添加一个平台的 API Key，保存后采集器会自动拉取数据~';
-  for (const prov of provs) {
+  const buckets = provs.length ? boardBuckets(provs) : [];
+  const containerFor = renderBands(grid, buckets);
+  for (const prov of buckets.flatMap(b => b.items)) {
     const card = document.createElement('div');
     const meta = statusMeta(prov);
     const collapsed = isCollapsed(prov.id);
@@ -1363,7 +1542,7 @@ function renderHomeGrid() {
       btn.classList.remove('spin');
     };
     card.querySelector('[data-detail]').onclick = (e) => { e.stopPropagation(); enterApi(prov.id); };
-    grid.appendChild(card);
+    containerFor[prov.id].appendChild(card);
   }
   updateRetryTexts();
 }
@@ -1488,7 +1667,7 @@ const TREND_BAR_H = 176;    // 柱高上限（= 100%）；210 − 22（轴行）
 let trends = null;        // /api/trends 视图
 let trendsPromise = null; // 拉取中的 Promise（避免重复请求）
 let trendErr = '';
-let trendRange = {};      // id → 区间 key（默认 24 小时）
+let trendSeg = '24h';     // v0.6.0：全页统一区间（原为每卡独立 trendRange，已删）
 
 // ensureTrends 确保趋势数据已加载（force = 显式刷新时重新拉取）。
 function ensureTrends(force) {
@@ -1509,7 +1688,7 @@ function trendKindOf(prov) {
   if (k && k.kind) return k.kind;
   return String(prov.id || '').split('.')[0] === 'deepseek' ? 'balance' : 'percent';
 }
-function trendRangeOf(id) { return trendRange[id] || '24h'; }
+function trendRangeOf() { return trendSeg; }
 
 /* 清空趋势数据（用户 260922 要求由程序提供清理入口）。
    存在的理由：口径修正后历史柱子无法重算（只存聚合值、不存原始样本），
@@ -1814,10 +1993,8 @@ function trendSubLine(prov) {
 
 function trendCardHtml(prov, k) {
   const kind = trendKindOf(prov);
-  const range = trendRangeOf(prov.id);
+  const range = trendRangeOf();
   const series = seriesOf(k, kind, range);
-  const segs = TREND_RANGES.map(r =>
-    `<button data-tseg="${r.key}" data-tid="${esc(prov.id)}" title="${esc(r.hint)}" class="${r.key === range ? 'active' : ''}">${r.label}</button>`).join('');
   const unit = kind === 'balance' ? '元' : '%';
   const hasData = !!(k && k.total_days > 0);
   const note = kind === 'balance'
@@ -1828,7 +2005,6 @@ function trendCardHtml(prov, k) {
   return `<div class="tcard" title="${esc(note)}">
     <div class="thead">
       <div class="tname">${esc(prov.name)}<span class="tsub">${esc(trendSubLine(prov)) || (hasData ? '&nbsp;' : '尚无趋势数据')}</span></div>
-      <div class="tseg">${segs}</div>
     </div>
     ${trendChartHtml(kind, series, unit)}
   </div>`;
@@ -1847,7 +2023,14 @@ function renderTrend() {
     setConn('trend', '', all.length ? `${disabledCount} 个平台全部已停用` : '无数据');
     return;
   }
-  box.innerHTML = provs.map(prov => trendCardHtml(prov, trendKeyOf(prov.id))).join('');
+  box.innerHTML = '';
+  const buckets = boardBuckets(provs);
+  const containerFor = renderBands(box, buckets);
+  for (const bucket of buckets) {
+    for (const prov of bucket.items) {
+      containerFor[prov.id].insertAdjacentHTML('beforeend', trendCardHtml(prov, trendKeyOf(prov.id)));
+    }
+  }
   trendHoverCol = null;
   hideTrendTip();
   paintBarHeights(trendAnimateNext);
@@ -1857,13 +2040,6 @@ function renderTrend() {
   reapplyTrendHover();
   if (!box.dataset.bound) {
     box.dataset.bound = '1';
-    box.addEventListener('click', e => {
-      const btn = e.target.closest('[data-tseg]');
-      if (!btn) return;
-      trendRange[btn.dataset.tid] = btn.dataset.tseg;
-      trendAnimateNext = true;      // 只有用户主动切区间才做柱高过渡
-      renderTrend();
-    });
     // 悬停：鼠标在绘图区里按 x 找最近的一列就展示（对齐图表插件的手感——不用正好压在柱子上）
     box.addEventListener('mousemove', e => {
       trendLastPt = { clientX: e.clientX, clientY: e.clientY };
@@ -2065,13 +2241,18 @@ function switchView(v) {
   $('#viewHome').style.display = v === 'home' ? 'block' : 'none';
   $('#viewTrend').style.display = v === 'trend' ? 'block' : 'none';
   $('#viewApi').style.display = v === 'api' ? 'block' : 'none';
+  $('#viewSettings').style.display = v === 'settings' ? 'block' : 'none';
   $('#providerSel').style.display = v === 'api' ? '' : 'none';
+  $('#segRange').style.display = v === 'trend' ? '' : 'none'; // 区间控件只在趋势页出现
   $('#tabHome').classList.toggle('active', v === 'home');
   $('#tabTrend').classList.toggle('active', v === 'trend');
   $('#tabApi').classList.toggle('active', v === 'api');
+  $('#tabSettings').classList.toggle('active', v === 'settings');
   // 进趋势页时才拉趋势数据（不进轮询：/api/quotas 每 30s 一次就够了，趋势是小时级数据）
   if (v === 'trend') ensureTrends().then(renderTrend);
   if (v === 'api') renderApi();
+  // 回总览立即重绘：分组改动的「即时预览」不能等 30s 轮询（v0.6.0）
+  if (v === 'home') renderHomeGrid();
 }
 
 /* ---------- banner / 页脚 / 登录态 ---------- */
@@ -2090,6 +2271,13 @@ function renderBanners() {
     box.innerHTML += `<div class="banner warn">⚠️ 服务监听 0.0.0.0，暴露于所有网络接口，请注意安全风险</div>`;
   }
 }
+// canEdit 当前是否可写配置（admin 需登录；none 全开放）。
+// 设置页签、分组切换、看板保存共用这一处判定。
+function canEdit() {
+  const auth = cfgView && cfgView.auth ? cfgView.auth : null;
+  if (!auth) return false;
+  return auth.mode === 'admin' ? !!auth.authenticated : true;
+}
 function renderHeaderAuth() {
   const auth = cfgView && cfgView.auth ? cfgView.auth : null;
   const admin = !!auth && auth.mode === 'admin';
@@ -2097,8 +2285,7 @@ function renderHeaderAuth() {
   btn.style.display = admin ? '' : 'none';
   if (admin) btn.textContent = auth.authenticated ? '登出' : '登录';
   // 设置入口：admin 模式登录后才可见（未登录前不可见，260906）；none 模式全开放恒可见
-  const canEdit = auth ? (admin ? auth.authenticated : true) : false;
-  $('#settingsBtn').style.display = canEdit ? '' : 'none';
+  $('#settingsBtn').style.display = canEdit() ? '' : 'none';
 }
 function renderFooter() {
   $('#ftVer').textContent = (snap && snap.version) || '--';
@@ -2117,6 +2304,7 @@ async function refreshCfgView() {
   });
   renderBanners();
   renderHeaderAuth();
+  renderGroupSegs(); // v0.6.0：分组状态随视图刷新同步到三处分段控件
 }
 
 /* ---------- 轮询（常规 30s；页面启动/有平台未就绪时 1s 快速轮询） ----------
@@ -2254,18 +2442,22 @@ function renderHomeStatus(j) {
 
 /* ---------- 设置面板（v0.2.4 双标签：平台管理 / 账户安全） ---------- */
 let settingsTab = 'platform';
+let wantSettings = false;  // v0.6.0：点「设置」页签时未登录 → 登录成功后自动进入
 let pendingImport = null;   // 待确认的导入内容（预览→确认两步）
 
-// switchSettingsTab 切换设置面板标签（v0.2.5：平台管理 / 采集与服务 / 账户安全）。
+// switchSettingsTab 切换设置面板标签（v0.6.0：平台管理 / 采集与服务 / 账户安全 / 看板显示）。
 function switchSettingsTab(t) {
   settingsTab = t;
   $('#stabPlatform').classList.toggle('active', t === 'platform');
   $('#stabService').classList.toggle('active', t === 'service');
   $('#stabAccount').classList.toggle('active', t === 'account');
+  $('#stabBoard').classList.toggle('active', t === 'board');
   $('#panePlatform').classList.toggle('active', t === 'platform');
   $('#paneService').classList.toggle('active', t === 'service');
   $('#paneAccount').classList.toggle('active', t === 'account');
+  $('#paneBoard').classList.toggle('active', t === 'board');
   if (t === 'account') renderAccountPane();
+  if (t === 'board') renderBoardEditor();
 }
 
 // renderAccountPane 账户安全标签的登录态文案（默认密码警示也在此复述一遍）。
@@ -2313,7 +2505,7 @@ async function openSettings() {
   renderProvList();
   renderPlatformPane();
   switchSettingsTab('platform');
-  $('#settingsModal').classList.add('open');
+  switchView('settings');
 }
 
 /* ---------- 平台管理（v0.2.5：内置平台 + 多 API Key） ---------- */
@@ -2623,8 +2815,9 @@ function applyImportedConfig(imp) {
   renderAddPlatformSelect();
 }
 
-function buildPutBody() {
-  flushKeys();
+// cfgPutBody 从 cfgView 直接构造全量 PUT 体：首页/看板页签的保存路径——不经过设置表单，
+// 避免用没打开过的表单默认值覆盖服务端。board 段始终携带（服务端侧「缺席才保留现值」）。
+function cfgPutBody() {
   const providers = (cfgView.providers || []).map(p => ({
     platform: p.platform,
     access_keys: (p.access_keys || []).map(k => {
@@ -2633,18 +2826,28 @@ function buildPutBody() {
       return kk;
     }),
   }));
-  const body = {
-    version: cfgView.version || 5,
-    listen: { host: $('#sHost').value.trim(), port: parseInt($('#sPort').value, 10) },
-    collector: Object.assign({}, cfgView.collector, { interval_base_s: parseInt($('#sInterval').value, 10) }),
-    balance: {
-      full: parseFloat($('#sBalFull').value) || 100,
-      green_pct: parseInt($('#sBalGreen').value, 10) || 0,
-      warn_pct: parseInt($('#sBalWarn').value, 10) || 0,
-    },
-    auth: { mode: $('#sAuthMode').value },
+  const bal = cfgView.balance || {};
+  return {
+    version: cfgView.version || 6,
+    listen: { host: cfgView.listen.host, port: cfgView.listen.port },
+    collector: Object.assign({}, cfgView.collector),
+    balance: { full: bal.full || 100, green_pct: bal.green_pct || 0, warn_pct: bal.warn_pct || 0 },
+    board: cfgView.board,
+    auth: { mode: cfgView.auth.mode },
     providers,
   };
+}
+function buildPutBody() {
+  flushKeys();
+  const body = cfgPutBody();
+  body.listen = { host: $('#sHost').value.trim(), port: parseInt($('#sPort').value, 10) };
+  body.collector = Object.assign({}, cfgView.collector, { interval_base_s: parseInt($('#sInterval').value, 10) });
+  body.balance = {
+    full: parseFloat($('#sBalFull').value) || 100,
+    green_pct: parseInt($('#sBalGreen').value, 10) || 0,
+    warn_pct: parseInt($('#sBalWarn').value, 10) || 0,
+  };
+  body.auth = { mode: $('#sAuthMode').value };
   const pw = $('#sPassword').value;
   if (pw) body.auth.password = pw;
   return body;
@@ -2705,7 +2908,6 @@ async function saveSettings() {
   try {
     await api('/api/config', { method: 'PUT', body: JSON.stringify(body) });
     $('#settingsError').classList.remove('open');
-    $('#settingsModal').classList.remove('open');
     // 保存即作废趋势缓存：被删掉的 Key 的趋势数据已在后端清理，别继续拿旧快照画出来
     trends = null;
     if (view === 'trend') ensureTrends().then(renderTrend);
@@ -2782,6 +2984,7 @@ async function doLogin() {
     await refreshCfgView();
     renderPlatformPane(); // 掩码 hint 只在登录态下发：重渲染 Key 行
     if (settingsTab === 'account') renderAccountPane();
+    if (wantSettings) { wantSettings = false; openSettings(); }
   } catch (e) {
     let msg = e.message;
     if (e.code === 'INVALID_CREDENTIALS') msg = '密码错误';
@@ -2793,7 +2996,7 @@ async function doLogin() {
 async function doLogout() {
   try { await api('/api/logout', { method: 'POST' }); } catch (e) { /* 忽略 */ }
   toast('已登出');
-  $('#settingsModal').classList.remove('open'); // 设置入口随登出隐藏，面板同步关闭
+  if (view === 'settings') switchView('home'); // 设置入口随登出隐藏，退回总览
   await refreshCfgView();
   renderPlatformPane();
 }
@@ -2802,6 +3005,11 @@ async function doLogout() {
 $('#tabHome').onclick = () => switchView('home');
 $('#tabTrend').onclick = () => switchView('trend');
 $('#tabApi').onclick = () => switchView('api');
+$('#tabSettings').onclick = () => {
+  if (canEdit()) { openSettings(); return; }
+  wantSettings = true; // 登录成功后自动进入设置页
+  openLogin('查看公开，修改须先登录');
+};
 /* ---------- 主题切换（深色 ⇄ 浅色；qc.theme 持久化，首帧前由 <head> 内联脚本恢复） ---------- */
 $('#themeBtn').onclick = () => {
   const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -2835,11 +3043,13 @@ $('#settingsBtn').onclick = openSettings;
 $('#stabPlatform').onclick = () => switchSettingsTab('platform');
 $('#stabService').onclick = () => switchSettingsTab('service');
 $('#stabAccount').onclick = () => switchSettingsTab('account');
+$('#stabBoard').onclick = () => switchSettingsTab('board');
 // 账户安全页不再有登录/登出按钮（入口统一在页面右上角），故此处无绑定
-$('#closeModalBtn').onclick = () => $('#settingsModal').classList.remove('open');
 $('#btnTrendClear').addEventListener('click', clearTrends);
-$('#settingsModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.target.classList.remove('open'); });
 $('#saveBtn').onclick = saveSettings;
+// v0.6.0 分组与排序：分段控件、第四页签入口、拖拽编辑器、看板保存
+$('#saveBoardBtn').onclick = () => saveBoard().catch(e => toast('保存失败：' + (e.message || e)));
+bindBoardControls();
 // 导出 / 导入（v0.3.0）
 $('#exportBtn').onclick = exportConfig;
 $('#importBtn').onclick = () => {
@@ -2891,9 +3101,305 @@ $('#loginCancelBtn').onclick = () => $('#loginModal').classList.remove('open');
 $('#loginModal').addEventListener('click', e => { if (e.target === e.currentTarget) e.target.classList.remove('open'); });
 $('#loginPassword').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 
+/* ---------- v0.6.0 分组与排序：控件绑定 / 保存 / 拖拽编辑器 ---------- */
+
+// renderRangeSeg 页头全局区间控件（仅趋势页显示，见 switchView）。
+function renderRangeSeg() {
+  $('#segRange').innerHTML = TREND_RANGES.map(r =>
+    `<button data-seg="${r.key}" title="${esc(r.hint)}" class="${r.key === trendSeg ? 'active' : ''}">${r.label}</button>`).join('');
+}
+
+// refreshVisibleBoards 分组状态变化后重绘当前视图（设置页停在看板显示时也重绘编辑器）。
+function refreshVisibleBoards() {
+  if (view === 'home') renderHomeGrid();
+  else if (view === 'trend') renderTrend();
+  else if (view === 'settings' && settingsTab === 'board') renderBoardEditor();
+}
+
+// saveBoard 把当前 board 段推到服务端（全量 PUT），成功后以服务端归一结果为准重绘。
+async function saveBoard() {
+  await api('/api/config', { method: 'PUT', body: JSON.stringify(cfgPutBody()) });
+  await refreshCfgView();
+  refreshVisibleBoards();
+  toast('分组已保存');
+}
+
+// setGroupBy 切换分组方式：乐观更新 + 保存，失败回滚（三处分段控件共享同一状态）。
+async function setGroupBy(mode) {
+  if (!BOARD_MODES.some(m => m.key === mode) || mode === groupByMode()) return;
+  if (!canEdit()) { openLogin('修改分组需先登录'); return; }
+  const prev = groupByMode();
+  cfgView.board = Object.assign({}, boardCfg(), { group_by: mode });
+  renderGroupSegs();
+  refreshVisibleBoards();
+  try {
+    await saveBoard();
+  } catch (e) {
+    cfgView.board = Object.assign({}, boardCfg(), { group_by: prev });
+    renderGroupSegs();
+    refreshVisibleBoards();
+    toast('分组保存失败：' + (e.message || e));
+  }
+}
+
+// bindBoardControls 控件绑定只在启动时做一次（编辑器内层 HTML 重绘靠事件委托存活）。
+function bindBoardControls() {
+  ['#segGroupHome', '#segGroupTrend', '#segGroupBoard'].forEach(sel => {
+    const el = $(sel);
+    if (!el) return;
+    el.onclick = e => {
+      const btn = e.target.closest('[data-seg]');
+      if (btn) setGroupBy(btn.dataset.seg);
+    };
+  });
+  $('#segRange').onclick = e => {
+    const btn = e.target.closest('[data-seg]');
+    if (!btn || btn.dataset.seg === trendSeg) return;
+    trendSeg = btn.dataset.seg;
+    trendAnimateNext = true; // 主动切区间才做柱高过渡
+    renderRangeSeg();
+    if (view === 'trend') renderTrend();
+  };
+  const box = $('#boardEditor');
+  box.addEventListener('click', onEditorClick);
+  box.addEventListener('dragstart', onEditorDragStart);
+  box.addEventListener('dragover', onEditorDragOver);
+  box.addEventListener('drop', onEditorDrop);
+  box.addEventListener('dragend', onEditorDragEnd);
+}
+
+/* ---------- 看板显示编辑器 ---------- */
+
+const PLATFORM_BADGE = { 'zhipu-glm': 'GLM', 'deepseek': 'DS', 'kimi-code': 'KC', 'opencode': 'OC' };
+function badgeOf(prov) {
+  const pid = (prov.id || '').split('.')[0];
+  return PLATFORM_BADGE[pid] || pid.slice(0, 2).toUpperCase();
+}
+function editorProvPool() {
+  return ((snap && snap.providers) || []).filter(p => p.status !== 'disabled');
+}
+function memberRowHtml(p) {
+  return `<div class="member" draggable="true" data-mid="${esc(p.id)}">` +
+    `<span class="badge">${esc(badgeOf(p))}</span>` +
+    `<span class="m-name">${esc(p.name)}</span><span class="grip">⠿</span></div>`;
+}
+
+// renderBoardEditor 三栏：分组列表 / 未分组池 / 组成员（设计稿 design/v1 画板 05）。
+function renderBoardEditor() {
+  renderGroupSegs();
+  const box = $('#boardEditor');
+  if (!box) return;
+  const b = boardCfg();
+  const provs = editorProvPool();
+  const idx = orderIndexMap();
+  const inGroup = new Set();
+  (b.groups || []).forEach(g => (g.keys || []).forEach(id => inGroup.add(id)));
+  const pool = sortByIds(provs.filter(p => !inGroup.has(p.id)), idx);
+  const groups = b.groups || [];
+  let memberCount = 0;
+  const groupRows = groups.map((g, i) => `
+    <div class="grp" draggable="true" data-gidx="${i}">
+      <span class="grip">⠿</span><span class="g-name">${esc(g.name)}</span>
+      <span class="g-count">${(g.keys || []).length}</span>
+      <button class="g-act" data-grename="${i}">改名</button>
+      <button class="g-act" data-gdel="${i}">删除</button>
+    </div>`).join('');
+  const poolRows = pool.map(memberRowHtml).join('') ||
+    '<div class="blk-hint" style="margin-top:0">没有未分组的 Key。</div>';
+  const sections = groups.map((g, i) => {
+    const items = sortByIds(provs.filter(p => (g.keys || []).includes(p.id)), idx);
+    memberCount += items.length;
+    const rows = items.map(memberRowHtml).join('') ||
+      `<div class="member drop" data-gempty="${i}">拖到这里归入「${esc(g.name)}」</div>`;
+    return `<div class="grp-head" data-gidx="${i}">${esc(g.name)}<span class="ln"></span>${items.length} 个 Key</div>${rows}`;
+  }).join('') ||
+    '<div class="blk-hint" style="margin-top:0">还没有分组——点左侧「+ 新建分组」，再把 Key 拖进去。</div>';
+  box.innerHTML = `
+    <div class="panel pool">
+      <div class="ed-head">分组<span class="count">${groups.length} 个</span></div>
+      ${groupRows}
+      <button class="ghost" data-gadd="1" style="width:100%">+ 新建分组</button>
+      <div class="blk-hint">组行的顺序即看板上组头出现的顺序；改名与删除只影响分组，不删 Key。</div>
+    </div>
+    <div class="panel pool" data-pool="1">
+      <div class="ed-head">未分组<span class="count">${pool.length} 个</span></div>
+      ${poolRows}
+      <div class="blk-hint">拖到右侧任意组成员列表即完成归类；拖回本列即移出分组。</div>
+    </div>
+    <div class="panel pool">
+      <div class="ed-head">组成员<span class="count">${memberCount} 个 Key</span></div>
+      ${sections}
+      <div class="blk-hint">按住行尾手柄拖动改顺序；松手即落位并保存到服务端。</div>
+    </div>`;
+}
+
+function onEditorClick(e) {
+  const b = boardCfg();
+  const t = e.target;
+  if (t.closest('[data-gadd]')) {
+    const name = (window.prompt('分组名', '') || '').trim();
+    if (!name) return;
+    b.groups = b.groups || [];
+    b.groups.push({ id: 'g' + Date.now().toString(36), name, keys: [] });
+    saveBoard().catch(err => toast('保存失败：' + (err.message || err)));
+    return;
+  }
+  const ren = t.closest('[data-grename]');
+  if (ren) {
+    const g = (b.groups || [])[+ren.dataset.grename];
+    if (!g) return;
+    const name = (window.prompt('分组名', g.name) || '').trim();
+    if (!name || name === g.name) return;
+    g.name = name;
+    saveBoard().catch(err => toast('保存失败：' + (err.message || err)));
+    return;
+  }
+  const del = t.closest('[data-gdel]');
+  if (del) {
+    const g = (b.groups || [])[+del.dataset.gdel];
+    if (!g) return;
+    if (!window.confirm(`删除分组「${g.name}」？组内 Key 会回到未分组。`)) return;
+    b.groups.splice(+del.dataset.gdel, 1);
+    saveBoard().catch(err => toast('保存失败：' + (err.message || err)));
+  }
+}
+
+/* 拖拽：HTML5 DnD。成员行可落到「成员行（插入位）/ 左侧组行 / 组头 / 未分组池」，
+ * 组行只在左栏内重排。每次落位直接改 board 数据 → 立即保存（松手即生效）。 */
+let boardDrag = null;
+
+function onEditorDragStart(e) {
+  const m = e.target.closest('.member[data-mid]');
+  const g = e.target.closest('.grp');
+  if (m) boardDrag = { type: 'member', id: m.dataset.mid };
+  else if (g) boardDrag = { type: 'group', gidx: +g.dataset.gidx };
+  else return;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(boardDrag.id != null ? boardDrag.id : boardDrag.gidx));
+}
+
+function editorDropTarget(e) {
+  if (!boardDrag) return null;
+  const mem = e.target.closest('.member');
+  if (mem && mem.dataset.mid) {
+    const r = mem.getBoundingClientRect();
+    return { kind: 'member', id: mem.dataset.mid, after: e.clientY > r.top + r.height / 2 };
+  }
+  if (mem && mem.dataset.gempty !== undefined) return { kind: 'head', gidx: +mem.dataset.gempty };
+  const head = e.target.closest('.grp-head');
+  if (head && boardDrag.type === 'member') return { kind: 'head', gidx: +head.dataset.gidx };
+  const grp = e.target.closest('.grp');
+  if (grp) {
+    const r = grp.getBoundingClientRect();
+    return boardDrag.type === 'group'
+      ? { kind: 'gtarget', gidx: +grp.dataset.gidx, after: e.clientY > r.top + r.height / 2 }
+      : { kind: 'group', gidx: +grp.dataset.gidx };
+  }
+  if (e.target.closest('[data-pool]') && boardDrag.type === 'member') return { kind: 'pool' };
+  return null;
+}
+
+function clearDropHighlight() {
+  document.querySelectorAll('#boardEditor .drop').forEach(el => el.classList.remove('drop'));
+}
+
+function onEditorDragOver(e) {
+  const t = editorDropTarget(e);
+  if (!t) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  clearDropHighlight();
+  if (t.kind === 'member') {
+    const el = e.target.closest('.member');
+    if (el) el.classList.add('drop');
+  } else if (t.kind === 'group' || t.kind === 'gtarget') {
+    const el = e.target.closest('.grp');
+    if (el) el.classList.add('drop');
+  }
+}
+
+function onEditorDrop(e) {
+  const t = editorDropTarget(e);
+  if (!t) return;
+  e.preventDefault();
+  const drag = boardDrag;
+  boardDrag = null;
+  clearDropHighlight();
+  if (!drag) return;
+  const b = boardCfg();
+  if (drag.type === 'member') {
+    if (t.kind === 'member' && t.id === drag.id) return;
+    moveMember(drag.id, t, b);
+  } else if (drag.type === 'group' && t.kind === 'gtarget') {
+    moveGroup(drag.gidx, t, b);
+  } else {
+    return;
+  }
+  saveBoard().catch(err => toast('保存失败：' + (err.message || e)));
+}
+
+function onEditorDragEnd() {
+  boardDrag = null;
+  clearDropHighlight();
+}
+
+// moveMember 成员换位/换组：先摘出再插入；order 是全局序列（pool 落位回原位）。
+// 归组按落点分三路：左侧组行/组头 → 目标组；右侧成员行 → 目标成员所在组（插到它旁边，
+// 目标在未分组池则一并落为未分组）；未分组池 → 只换序不归组。
+function moveMember(mid, t, b) {
+  b.groups = b.groups || [];
+  b.groups.forEach(g => { g.keys = (g.keys || []).filter(x => x !== mid); });
+  if (t.kind === 'group' || t.kind === 'head') {
+    const g = b.groups[t.gidx];
+    if (!g) return;
+    g.keys = g.keys || [];
+    if (t.kind === 'head') g.keys.unshift(mid); else g.keys.push(mid);
+  } else if (t.kind === 'member') {
+    const gi = b.groups.findIndex(g => (g.keys || []).includes(t.id));
+    if (gi >= 0) {
+      const g = b.groups[gi];
+      const at = g.keys.indexOf(t.id);
+      g.keys.splice(t.after ? at + 1 : at, 0, mid);
+    }
+  }
+  const old = b.order || [];
+  const pos = old.indexOf(mid);
+  b.order = old.filter(x => x !== mid);
+  if (t.kind === 'member') {
+    const i = b.order.indexOf(t.id);
+    if (i >= 0) b.order.splice(t.after ? i + 1 : i, 0, mid);
+    else b.order.push(mid);
+  } else if (t.kind === 'group' || t.kind === 'head') {
+    const g = b.groups[t.gidx];
+    let last = -1;
+    (g.keys || []).forEach(x => {
+      if (x === mid) return;
+      const i = b.order.indexOf(x);
+      if (i > last) last = i;
+    });
+    if (last >= 0) b.order.splice(last + 1, 0, mid);
+    else b.order.push(mid);
+  } else if (pos >= 0) {
+    b.order.splice(pos, 0, mid);
+  } else {
+    b.order.push(mid);
+  }
+}
+
+// moveGroup 组间重排（只动 groups 切片，order 不受影响——组序由切片顺序承载）。
+function moveGroup(from, t, b) {
+  const gs = b.groups || [];
+  if (from === t.gidx) return;
+  const g = gs.splice(from, 1)[0];
+  let target = t.gidx - (from < t.gidx ? 1 : 0);
+  if (t.after) target += 1;
+  gs.splice(target, 0, g);
+}
+
 /* ---------- 启动 ---------- */
 (async function init() {
-  try { await refreshCfgView(); } catch (e) { /* 服务端未就绪时静默，轮询会重试 */ }
+  renderRangeSeg(); // 区间控件不依赖服务端，先渲染
+  try { await refreshCfgView(); } catch (e) { /* 服务端未就绪时静默，轮询会重试；分组控件随后续刷新补上 */ }
   enterFastPoll(); // 冷启动等待 5s 快速轮询
   await pollNow(true);
   schedulePoll();

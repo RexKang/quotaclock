@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"net"
+	"strings"
 )
 
 // ValidationError 是一条校验失败项（400 details[] 的元素，不短路——返回全部错误）。
@@ -98,6 +99,66 @@ func Validate(p *Put) []ValidationError {
 	// R13 balance（v0.3.0）：余额展示设置
 	errs = append(errs, ValidateBalance(p.Balance)...)
 
+	// R14 board（v0.6.0）：看板分组与排序（nil = 未携带，保留现值，无需校验）
+	errs = append(errs, ValidateBoard(p.Board)...)
+
+	return errs
+}
+
+// ValidateBoard 校验看板分组。只查结构（枚举 / 组 id 与名称 / 成员不跨组重复 / 顺序不重复）；
+// **不校验成员 id 是否真实存在**——手改配置指向不存在的 Key 时启动不应整个失败，
+// 渲染端自然忽略，下一次保存由 SanitizeBoard 清掉孤儿引用。
+func ValidateBoard(b *Board) []ValidationError {
+	if b == nil {
+		return nil
+	}
+	var errs []ValidationError
+	add := func(field, format string, args ...any) {
+		errs = append(errs, ValidationError{Field: field, Message: fmt.Sprintf(format, args...)})
+	}
+	switch b.GroupBy {
+	case "", BoardGroupByPlatform, BoardGroupByStatus, BoardGroupByCustom:
+	default:
+		add("board.group_by", "必须是 platform / status / custom")
+	}
+	seenGroup := map[string]bool{}
+	seenMember := map[string]bool{}
+	for i := range b.Groups {
+		g := &b.Groups[i]
+		f := fmt.Sprintf("board.groups[%d]", i)
+		if strings.TrimSpace(g.ID) == "" {
+			add(f+".id", "不能为空")
+		} else if seenGroup[g.ID] {
+			add(f+".id", "分组 id %q 重复", g.ID)
+		}
+		seenGroup[g.ID] = true
+		if strings.TrimSpace(g.Name) == "" {
+			add(f+".name", "分组名不能为空")
+		}
+		for j, id := range g.Keys {
+			kf := fmt.Sprintf("%s.keys[%d]", f, j)
+			if id == "" {
+				add(kf, "不能为空")
+				continue
+			}
+			if seenMember[id] {
+				add(kf, "Key %q 出现在多个分组", id)
+			}
+			seenMember[id] = true
+		}
+	}
+	seenOrder := map[string]bool{}
+	for i, id := range b.Order {
+		of := fmt.Sprintf("board.order[%d]", i)
+		if id == "" {
+			add(of, "不能为空")
+			continue
+		}
+		if seenOrder[id] {
+			add(of, "Key %q 重复", id)
+		}
+		seenOrder[id] = true
+	}
 	return errs
 }
 
@@ -124,6 +185,7 @@ func fileToPut(f *File) *Put {
 		Listen:    f.Listen,
 		Collector: f.Collector,
 		Balance:   f.Balance,
+		Board:     &f.Board,
 		Auth:      PutAuth{Mode: f.Auth.Mode},
 	}
 	for i := range f.Providers {

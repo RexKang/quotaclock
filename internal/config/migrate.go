@@ -325,6 +325,19 @@ func MigrateV4(raw []byte) (*File, []string, error) {
 	return f, logs, nil
 }
 
+// MigrateV5 v5 → v6（v0.6.0）：只新增 board 段（看板分组与排序，默认按平台分组），
+// 其余字段原样保留。与 MigrateV4 同理由走「迁移 + 备份」：schema 升版就留 .bak 是既有约定。
+func MigrateV5(raw []byte) (*File, []string, error) {
+	f, err := ParseFile(raw)
+	if err != nil {
+		return nil, nil, fmt.Errorf("v0.3.x 配置解析失败: %w", err)
+	}
+	f.Board = DefaultBoard()
+	f.Version = CurrentVersion
+	logs := []string{"迁移：新增看板分组设置（默认按平台分组），可在「设置 → 看板显示」里调整"}
+	return f, logs, nil
+}
+
 func MigrateV3(raw []byte) (*File, []string, error) {
 	var v3 v3File
 	if err := json.Unmarshal(raw, &v3); err != nil {

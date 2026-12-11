@@ -82,6 +82,7 @@ func BuildView(f *File, masks map[string]string, authenticated, passwordIsDefaul
 		Listen:    f.Listen,
 		Collector: f.Collector,
 		Balance:   NormalizeBalance(f.Balance),
+		Board:     NormalizeBoard(f.Board),
 		Auth: ViewAuth{
 			Mode:              f.Auth.Mode,
 			PasswordIsDefault: passwordIsDefault,

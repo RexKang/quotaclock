@@ -89,7 +89,7 @@ func main() {
 
 	file := res.File
 	switch res.State {
-	case persist.StateNeedsMigration, persist.StateNeedsMigrationV3, persist.StateNeedsMigrationV4:
+	case persist.StateNeedsMigration, persist.StateNeedsMigrationV3, persist.StateNeedsMigrationV4, persist.StateNeedsMigrationV5:
 		var migrated *config.File
 		var logs []string
 		var merr error
@@ -100,8 +100,10 @@ func main() {
 			})
 		case persist.StateNeedsMigrationV3:
 			migrated, logs, merr = config.MigrateV3(res.Raw)
-		default:
+		case persist.StateNeedsMigrationV4:
 			migrated, logs, merr = config.MigrateV4(res.Raw)
+		default: // StateNeedsMigrationV5：v0.3.0~v0.5.x → v0.6.0，只补 board 段
+			migrated, logs, merr = config.MigrateV5(res.Raw)
 		}
 		if merr != nil {
 			fatal("%v", merr)
