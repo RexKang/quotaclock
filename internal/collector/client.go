@@ -47,14 +47,33 @@ func (c *Client) FetchOnce(ctx context.Context, p *config.RuntimeProvider, path 
 	}
 	req.Header.Set("User-Agent", "QuotaClock/"+c.Version)
 	req.Header.Set("Accept", "application/json")
-	if p.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+p.Token)
+
+	// 本地文件凭据平台：token 现读、代理钉死（codex 单一真源，fail-closed）。
+	client := c.HTTP
+	token := p.Token
+	if p.TokenFile != "" {
+		t, err := ReadLocalToken(p.TokenFile, p.TokenJSONPath)
+		if err != nil {
+			return Classified{Class: ClassClientErr, Message: msgLocalTokenUnreadable + "：" + err.Error()}
+		}
+		token = t
+		proxy, err := ReadEnvProxy(p.ProxyEnvFile)
+		if err != nil {
+			return Classified{Class: ClassClientErr, Message: msgProxyMissing + "（" + err.Error() + "）"}
+		}
+		client = &http.Client{
+			Timeout:   OutboundTimeout,
+			Transport: &http.Transport{Proxy: http.ProxyURL(proxy)},
+		}
+	}
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	for k, v := range p.ExtraHeaders {
 		req.Header.Set(k, v)
 	}
 
-	resp, err := c.HTTP.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return ClassifyTransport(err)
 	}
@@ -64,6 +83,9 @@ func (c *Client) FetchOnce(ctx context.Context, p *config.RuntimeProvider, path 
 		return ClassifyTransport(err)
 	}
 	cl := ClassifyHTTP(resp.StatusCode, resp.Header, body)
+	if cl.Class == ClassTokenInvalid && p.TokenFile != "" {
+		cl.Message = msgLocalTokenExpired
+	}
 	logx.Debugf("fetch %s%s → %s (%d)", p.ID, path, cl.Class, resp.StatusCode)
 	return cl
 }

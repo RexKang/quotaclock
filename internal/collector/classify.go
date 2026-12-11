@@ -38,6 +38,12 @@ type Classified struct {
 const (
 	msgTokenInvalid = "token 失效，请在设置中更新"
 	msgNetwork      = "网络错误或请求超时"
+	// 本地文件凭据平台（chatgpt）的 401：没有「设置里更新 token」这条路，
+	// 恢复动作是让 codex 刷新它自己的 auth.json。
+	msgLocalTokenExpired = "codex access_token 已过期：跑一次 codex 或重新登录后自动恢复"
+	// fail-closed 拒采文案（稳定、可定位）。
+	msgLocalTokenUnreadable = "codex 凭据不可读（auth.json）"
+	msgProxyMissing         = "未找到 codex 代理配置（.env 的 HTTPS_PROXY），已禁止直连"
 )
 
 // ClassifyTransport 传输层失败（含 25s 超时）一律 NETWORK。

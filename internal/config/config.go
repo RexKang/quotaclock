@@ -248,6 +248,9 @@ type ViewPlatform struct {
 	Name    string   `json:"name"`
 	BaseURL string   `json:"base_url"`
 	Paths   []string `json:"paths"`
+	// LocalToken：该平台凭据由本地文件提供（chatgpt 读 codex auth.json），
+	// 前端据此免填 token、免「新增必填」校验。
+	LocalToken bool `json:"local_token,omitempty"`
 }
 
 // ---------- PUT /api/config 请求体 ----------
@@ -317,6 +320,11 @@ type RuntimeProvider struct {
 	// KeyIndex/KeyCount：同平台内的序号与总数（调度等分偏移 = KeyIndex × base/KeyCount）。
 	KeyIndex int
 	KeyCount int
+	// 本地文件凭据（来自平台预设，见 Platform 注释）：TokenFile 非空时采集现场读，
+	// Token 恒为空；ProxyEnvFile 非空时出站钉死该代理，缺配置即拒采。
+	TokenFile     string
+	TokenJSONPath string
+	ProxyEnvFile  string
 }
 
 // IsEnabled 返回该 provider 是否参与采集（nil 缺省视为启用）。

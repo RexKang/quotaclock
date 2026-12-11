@@ -363,7 +363,7 @@
   .modal { background: var(--card); border: 1px solid var(--border); border-radius: 14px; width: 900px; max-width: 100%; padding: 20px; }
   .modal.narrow { width: 480px; }
   .modal h2 { font-size: 16px; margin-bottom: 14px; }
-  .modal-grid { display: grid; grid-template-columns: 230px 1fr; gap: 16px; }
+  .modal-grid { display: grid; grid-template-columns: 335px 1fr; gap: 16px; }
   .prov-list { border-right: 1px solid var(--border); padding-right: 14px; }
   .prov-item { padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 16px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
   .prov-item:hover { background: var(--card2); }
@@ -925,8 +925,24 @@ function windowDurOf(label, w) {
   return windowSeconds(w) || DEFAULT_WINDOW[label] || null;
 }
 
+// chatgpt：wham/usage 的显式映射——通用 walker 认不出 used_percent 这个字段名。
+// 主窗 = 5 小时槽、周窗 = 周槽；reset_at 是 unix 秒，toDate/timeProgress 直接吃。
+function chatgptQuotaItems(data) {
+  const rl = data && data.rate_limit;
+  if (!rl) return [];
+  const items = [];
+  const push = (w, label) => {
+    if (w && typeof w.used_percent === 'number') {
+      items.push({ label, percentage: w.used_percent, resetTime: w.reset_at });
+    }
+  };
+  push(rl.primary_window, '5小时');
+  push(rl.secondary_window, '周');
+  return items;
+}
 function extractQuotaItems(provSnap) {
   const data = resolveData(provSnap.data); // SolidStart 文本先解析为对象
+  if (String(provSnap.id || '').split('.')[0] === 'chatgpt') return chatgptQuotaItems(data);
   const items = [];
   const flat = {};
   const balances = [];
@@ -2555,7 +2571,8 @@ function renderProvList() {
   provs.forEach(p => {
     const keys = p.access_keys || [];
     const enabled = keys.filter(k => k.enabled !== false).length;
-    const noToken = keys.filter(k => !k.has_token).length;
+    // 本地文件凭据平台（chatgpt）token 恒空是正常形态，不告警
+    const noToken = platformLocalToken(p.platform) ? 0 : keys.filter(k => !k.has_token).length;
     const div = document.createElement('div');
     div.className = 'prov-item' + (p.platform === editingId ? ' active' : '');
     // 停用标记看「该平台还有没有启用的 Key」；缺 token 才告警（恒显 ✓ 会被误读成状态）
@@ -2612,25 +2629,34 @@ function renderPlatformPane() {
 // v0.2.5：新增的 Key 必须填内容（未保存过的行标记 k-new，保存前校验）。
 function keyRowEl(p, k, idx) {
   const authed = !!(cfgView.auth && cfgView.auth.authenticated);
+  const local = platformLocalToken(p.platform);
   const isNew = !k.has_token && !k._saved;
   const row = document.createElement('div');
   row.className = 'key-row' + (k.enabled === false ? ' off' : '');
   row.dataset.keyId = k.id;
   if (isNew) row.dataset.newKey = '1';
   let tip;
-  if (isNew) tip = '尚未保存：填好 Key 可先点「测试」，通过后再保存';
+  if (local) tip = isNew ? '尚未保存：凭据由本地 codex 提供，可先「测试」再保存'
+    : '凭据由本地 codex 提供（现读现用，codex 负责刷新）';
+  else if (isNew) tip = '尚未保存：填好 Key 可先点「测试」，通过后再保存';
   else if (authed && k.token_masked) tip = `已保存（${k.token_masked}），留空 = 保留原值`;
   else tip = '已保存，留空 = 保留原值';
+  const tokenCell = local
+    ? `<div class="form-row">
+        <label>凭据（本地 codex 管理）</label>
+        <input type="text" class="k-token" disabled placeholder="无需填写：采集时现读 ~/.codex/auth.json">
+      </div>`
+    : `<div class="form-row">
+        <label>API Key${isNew ? '（必填）' : ''}</label>
+        <input type="password" class="k-token" autocomplete="off" placeholder="${isNew ? '粘贴 API Key（必填）' : '留空 = 保留原值'}">
+      </div>`;
   row.innerHTML = `
     <div class="key-grid">
       <div class="form-row">
         <label>名称（可留空）</label>
         <input type="text" class="k-name" value="${esc(k.name || '')}" placeholder="如 A1 / 备用">
       </div>
-      <div class="form-row">
-        <label>API Key${isNew ? '（必填）' : ''}</label>
-        <input type="password" class="k-token" autocomplete="off" placeholder="${isNew ? '粘贴 API Key（必填）' : '留空 = 保留原值'}">
-      </div>
+      ${tokenCell}
     </div>
     <div class="key-foot">
       <label class="chk"><input type="checkbox" class="k-enabled"${k.enabled === false ? '' : ' checked'}>启用</label>
@@ -2853,11 +2879,20 @@ function buildPutBody() {
   return body;
 }
 
+// platformLocalToken 该平台凭据由本地文件提供（chatgpt 读 codex auth.json），
+// 前端据此免填 token、免「新增必填」校验。
+function platformLocalToken(pid) {
+  const x = (cfgView.platforms || []).find(p => p.id === pid);
+  return !!(x && x.local_token);
+}
+
 // validateKeys 保存前校验：新增的（尚未保存过的）API Key 必须填内容。
+// 本地文件凭据平台豁免（token 恒空是正常形态）。
 // 返回第一条问题（同时把输入框标红并聚焦），无问题返回 null。
 function validateKeys() {
   const provs = cfgView.providers || [];
   for (const p of provs) {
+    if (platformLocalToken(p.platform)) continue;
     const k = (p.access_keys || []).find(x => !x._saved && !x._tokenInput);
     if (!k) continue;
     // 定位到该行并高亮（可能有多个新行，取第一个未填的）
@@ -2937,7 +2972,8 @@ async function testKey(platform, keyId, row) {
   if (!k) { toast('请先选择 API Key'); return; }
   const body = { provider_id: platform + '.' + keyId };
   if (k._tokenInput) body.token = k._tokenInput;
-  if (!k._saved && !body.token) {
+  // 本地文件凭据平台（chatgpt）：token 恒空是正常形态，直发测试请求
+  if (!k._saved && !body.token && !platformLocalToken(platform)) {
     row.classList.add('invalid');
     const inp = row.querySelector('.k-token');
     if (inp) inp.focus();
@@ -3170,7 +3206,7 @@ function bindBoardControls() {
 
 /* ---------- 看板显示编辑器 ---------- */
 
-const PLATFORM_BADGE = { 'zhipu-glm': 'GLM', 'deepseek': 'DS', 'kimi-code': 'KC', 'opencode': 'OC' };
+const PLATFORM_BADGE = { 'zhipu-glm': 'GLM', 'deepseek': 'DS', 'kimi-code': 'KC', 'opencode': 'OC', 'chatgpt': 'GPT' };
 function badgeOf(prov) {
   const pid = (prov.id || '').split('.')[0];
   return PLATFORM_BADGE[pid] || pid.slice(0, 2).toUpperCase();

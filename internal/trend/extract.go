@@ -39,6 +39,8 @@ func Extract(platform string, data json.RawMessage) Extracted {
 		return ExtractKimi(data)
 	case "opencode":
 		return ExtractOpenCode(data)
+	case "chatgpt":
+		return ExtractChatGPT(data)
 	}
 	return Extracted{}
 }
@@ -192,6 +194,23 @@ func ExtractOpenCode(data json.RawMessage) Extracted {
 		return Extracted{}
 	}
 	return Extracted{Pct: toNumPtr(body.Usage.Rolling.Percent)}
+}
+
+// ExtractChatGPT ChatGPT(Codex)：wham/usage 的 rate_limit.primary_window.used_percent
+// （5 小时滚动窗，与其余平台的「5 小时额度百分比」同口径；周窗 secondary_window 只上卡片）。
+// 实测应答（2026-12-11）：{"rate_limit":{"primary_window":{"used_percent":55,...},...}}。
+func ExtractChatGPT(data json.RawMessage) Extracted {
+	var body struct {
+		RateLimit struct {
+			PrimaryWindow struct {
+				UsedPercent any `json:"used_percent"`
+			} `json:"primary_window"`
+		} `json:"rate_limit"`
+	}
+	if json.Unmarshal(data, &body) != nil {
+		return Extracted{}
+	}
+	return Extracted{Pct: toNumPtr(body.RateLimit.PrimaryWindow.UsedPercent)}
 }
 
 // ---------- 数值宽松转换（对应前端 toN：接口时而给数字时而给字符串） ----------

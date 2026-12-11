@@ -38,6 +38,9 @@ func BuildRuntime(f *File, masterKey []byte) *Runtime {
 				AuthStyle:    preset.AuthStyle,
 				ExtraHeaders: preset.ExtraHeaders,
 				TokenCipher:  k.TokenCipher,
+				TokenFile:    preset.TokenFile,
+				TokenJSONPath: preset.TokenJSONPath,
+				ProxyEnvFile: preset.ProxyEnvFile,
 				Enabled:      CopyBoolPtr(k.Enabled),
 				KeyIndex:     j,
 				KeyCount:     total,
@@ -95,10 +98,11 @@ func BuildView(f *File, masks map[string]string, authenticated, passwordIsDefaul
 	}
 	for _, preset := range Platforms() {
 		v.Platforms = append(v.Platforms, ViewPlatform{
-			ID:      preset.ID,
-			Name:    preset.Name,
-			BaseURL: applyUpstreamOverride(preset.BaseURL),
-			Paths:   preset.Paths,
+			ID:         preset.ID,
+			Name:       preset.Name,
+			BaseURL:    applyUpstreamOverride(preset.BaseURL),
+			Paths:      preset.Paths,
+			LocalToken: preset.TokenFile != "",
 		})
 	}
 	for i := range f.Providers {

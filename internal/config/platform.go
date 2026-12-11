@@ -23,6 +23,12 @@ type Platform struct {
 	Paths        []string
 	AuthStyle    string
 	ExtraHeaders map[string]string
+	// 本地文件凭据（v0.6.0 chatgpt）：TokenFile 非空表示该平台不粘贴 token，
+	// 采集时现读文件（codex 独占刷新权，QuotaClock 只读）；ProxyEnvFile 非空表示
+	// 出站必须钉死该 .env 里的代理——读不到就拒采（fail-closed，订阅 token 不走别的腿）。
+	TokenFile     string
+	TokenJSONPath string
+	ProxyEnvFile  string
 }
 
 // platforms 平台清单（顺序 = 前端下拉顺序）。
@@ -54,6 +60,15 @@ var platforms = []Platform{
 		ID: "opencode", Name: "OpenCode",
 		BaseURL: "https://opencode.ai/zen/go/v1",
 		Paths:   []string{"/usage"},
+	},
+	{
+		ID: "chatgpt", Name: "ChatGPT (Codex)",
+		BaseURL: "https://chatgpt.com/backend-api",
+		Paths:   []string{"/wham/usage"},
+		// 单一真源模型：token 与代理都现读 codex 的本地文件，本平台不接受粘贴 token。
+		TokenFile:     "~/.codex/auth.json",
+		TokenJSONPath: "tokens.access_token",
+		ProxyEnvFile:  "~/.codex/.env",
 	},
 }
 

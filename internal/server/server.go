@@ -710,11 +710,14 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		probe = config.RuntimeProvider{
-			ID:       platform + "." + strings.TrimPrefix(strings.TrimPrefix(req.ProviderID, platform), "."),
-			Platform: platform,
-			Name:     preset.Name,
-			BaseURL:  config.PlatformBaseURL(platform), // 与采集器同源（含测试用上游覆盖）
-			Paths:    preset.Paths,
+			ID:            platform + "." + strings.TrimPrefix(strings.TrimPrefix(req.ProviderID, platform), "."),
+			Platform:      platform,
+			Name:          preset.Name,
+			BaseURL:       config.PlatformBaseURL(platform), // 与采集器同源（含测试用上游覆盖）
+			Paths:         preset.Paths,
+			TokenFile:     preset.TokenFile,
+			TokenJSONPath: preset.TokenJSONPath,
+			ProxyEnvFile:  preset.ProxyEnvFile,
 		}
 	}
 	if len(probe.Paths) == 0 {
@@ -726,7 +729,7 @@ func (s *Server) handleTest(w http.ResponseWriter, r *http.Request) {
 		probe.DecryptFailed = false
 		logx.RegisterSecret(req.Token) // 脱敏红线兜底
 	}
-	if probe.Token == "" {
+	if probe.Token == "" && probe.TokenFile == "" {
 		if probe.DecryptFailed {
 			writeErr(w, http.StatusBadRequest, "INVALID_REQUEST", "已保存的 token 无法解密，请重新录入后再测试")
 			return

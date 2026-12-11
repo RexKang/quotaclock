@@ -32,6 +32,11 @@ func ValidateNewKeys(put *Put, old *File) []ValidationError {
 			if pk.Token != "" {
 				continue
 			}
+			// 本地文件凭据平台（chatgpt 读 codex auth.json）：token 恒空是正常形态，
+			// 「新增必填」只对粘贴型平台有意义。
+			if preset, ok := PlatformByID(pp.Platform); ok && preset.TokenFile != "" {
+				continue
+			}
 			if !existing[RuntimeID(pp.Platform, pk.ID)] {
 				errs = append(errs, ValidationError{
 					Field:   fmt.Sprintf("providers[%d].access_keys[%d].token", i, j),

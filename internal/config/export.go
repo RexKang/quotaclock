@@ -74,7 +74,8 @@ func BuildExport(f *File, unseal func(cipher string) (string, error)) (*Export, 
 			// 落盘侧 Enabled 是 *bool（nil = 启用），导出统一折算成显式布尔
 			pk := ExportAccessKey{ID: k.ID, Name: k.Name, Enabled: k.Enabled == nil || *k.Enabled}
 			if k.TokenCipher == "" {
-				// 迁移遗留的空 token（如 v0.1 的 opencode Cookie）：导出同样留空
+				// 迁移遗留的空 token（v0.1 的 opencode Cookie）与本地文件凭据平台
+				//（chatgpt，token 本就不落配置）：导出同样留空、不告警
 			} else if unseal == nil {
 				warnings = append(warnings, fmt.Sprintf("%s：无解密通道，token 未导出", k.ID))
 			} else if plain, err := unseal(k.TokenCipher); err != nil {
