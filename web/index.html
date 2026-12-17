@@ -1214,12 +1214,16 @@ function ringSvg(pct, size, sw, color) {
 function slotPct(it) {
   if (!it) return undefined;
   if (it.label === '余额') return undefined;
-  if (it.percentage !== undefined) return it.percentage;
+  // ratio×100 有浮点噪声（0.1296×100 = 12.959999999999999），展示统一 2 位（用户 261217：保留两位，00 也留）
+  if (it.percentage !== undefined) return Math.round(it.percentage * 100) / 100;
   if (typeof it.current === 'number' && typeof it.total === 'number' && it.total > 0) {
-    return Math.round(it.current / it.total * 100);
+    return Math.round(it.current / it.total * 10000) / 100;   // 2 位精度，不再抹成整数
   }
   return undefined;
 }
+
+// pct2 使用率统一文本：恒两位小数（12.96 / 0.00 / 100.00）
+function pct2(pct) { return pct === undefined || pct === null ? '--' : pct.toFixed(2); }
 function slotLine(it) {
   return { it, pct: slotPct(it), t: it ? timeProgress(it.label, it.resetTime) : undefined, balance: !!(it && it.label === '余额') };
 }
@@ -1327,17 +1331,15 @@ function balanceSlot(it) {
     `<span class="pc-tp">&nbsp;</span>`);
 }
 function quotaSlot(it) {
-  const pct = it.percentage !== undefined ? it.percentage
-    : (typeof it.current === 'number' && typeof it.total === 'number' && it.total > 0
-        ? Math.round(it.current / it.total * 100) : undefined);
+  const pct = slotPct(it);   // 与环/副行同一取值与舍入口径
   const tPct = timeProgress(it.label, it.resetTime);
   const sev = slotSeverity(pct, tPct);
   const reset = (it.resetTime !== undefined && it.resetTime !== null && it.resetTime !== '')
     ? `<span class="pc-sr">重置 ${esc(fmtReset(it.label, it.resetTime))}</span>` : '';
   return slotShell(
     `<div class="pc-sh"><span class="pc-sl">${SLOT_LABEL[it.label] || esc(it.label + '额度')}</span><span class="pc-grow"></span>
-      ${reset}<span class="pc-sp">${pct !== undefined ? pct + '%' : '—'}</span></div>`,
-    `<div class="pc-bar" title="用量 ${pct !== undefined ? pct + '%' : '--'}"><i class="${sevCls(sev)}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div>`,
+      ${reset}<span class="pc-sp">${pct !== undefined ? pct2(pct) + '%' : '—'}</span></div>`,
+    `<div class="pc-bar" title="用量 ${pct2(pct)}%"><i class="${sevCls(sev)}" style="width:${Math.max(0, Math.min(100, pct || 0))}%"></i></div>`,
     `<div class="pc-tbar" title="时间进度 ${tPct !== undefined ? tPct + '%' : '--'}"><i style="width:${tPct || 0}%"></i></div>`,
     `<span class="pc-tp">时间进度 <b>${tPct !== undefined ? tPct + '%' : '--'}</b></span>`);
 }
@@ -1360,8 +1362,8 @@ function miniRingsHtml(lines) {
       <span class="v">${esc(v)}</span><span class="l">${esc(currencyMark(bal.it.unit))}</span></div>`;
   }
   return lines.filter(l => l.it && l.pct !== undefined).map(l =>
-    `<div class="pc-rmini" title="${SLOT_LABEL[l.it.label] || ''} ${l.pct}%（时间进度 ${l.t !== undefined ? l.t + '%' : '--'}）">
-      ${ringSvg(l.pct, 30, 3.5, lineColor(l))}<span class="v">${l.pct}</span><span class="l">${SLOT_CODE[l.it.label] || esc(l.it.label)}</span></div>`
+    `<div class="pc-rmini" title="${SLOT_LABEL[l.it.label] || ''} ${pct2(l.pct)}%（时间进度 ${l.t !== undefined ? l.t + '%' : '--'}）">
+      ${ringSvg(l.pct, 30, 3.5, lineColor(l))}<span class="v">${pct2(l.pct)}</span><span class="l">${SLOT_CODE[l.it.label] || esc(l.it.label)}</span></div>`
   ).join('');
 }
 
@@ -1386,7 +1388,7 @@ function ringTip(lines, cur) {
   for (const l of lines) {
     if (!l.it || l.balance) continue;
     const t = l.t !== undefined ? `，时间进度 ${l.t}%` : '';
-    parts.push(`${SLOT_SHORT[l.it.label] || l.it.label} ${l.pct !== undefined ? l.pct + '%' : '--'}${t}`);
+    parts.push(`${SLOT_SHORT[l.it.label] || l.it.label} ${pct2(l.pct)}%${t}`);
   }
   const bal = balanceOf(lines);
   if (bal) {
@@ -1395,7 +1397,7 @@ function ringTip(lines, cur) {
   }
   const head = cur.balance
     ? '账户余额'
-    : `关注区间：${SLOT_SHORT[cur.it.label] || cur.it.label} ${cur.pct !== undefined ? cur.pct + '%' : '--'}`;
+    : `关注区间：${SLOT_SHORT[cur.it.label] || cur.it.label} ${pct2(cur.pct)}%`;
   const tail = isExhausted(bindingLine(lines)) ? '｜已用尽，暂时无法继续调用' : '';
   return `${head}｜${parts.join('；')}${tail}`;
 }
@@ -1416,9 +1418,10 @@ function ringMainHtml(lines) {
       <span class="val sm">${esc(v)}</span><span class="cap">${esc(currencyMark(max.it.unit))}</span></div>`;
   }
   const pct = max.pct;
+  const pv = pct2(pct);   // 恒两位小数；100.00 这类长串走 .val.sm 防止撑出 46px 环
   return `<div class="pc-ring-main" title="${ringTip(lines, max)}">
       ${ringSvg(pct || 0, 46, 4, lineColor(max))}
-      <span class="val">${pct !== undefined ? pct : '--'}<i>%</i></span>
+      <span class="val${pv.length > 5 ? ' sm' : ''}">${pv}<i>%</i></span>
       <span class="cap">${SLOT_CODE[max.it.label] || esc(max.it.label)}</span></div>`;
 }
 
@@ -2066,7 +2069,7 @@ function trendSubLine(prov) {
   const focus = maxLine(lines);
   if (!focus || !focus.it) return '';
   if (focus.balance) return `账户余额 ${currencyMark(focus.it.unit)}${Number(focus.it.current)}`;
-  return focus.pct !== undefined ? `${focus.it.label} ${focus.pct}%` : '';
+  return focus.pct !== undefined ? `${focus.it.label} ${pct2(focus.pct)}%` : '';
 }
 
 // focusResetTimes 关注窗（周/月，固定窗）的历史重置时刻：由最新 resetTime 按窗口回退生成，
