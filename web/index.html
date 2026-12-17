@@ -336,6 +336,10 @@
            border-left: 1px dashed var(--axis-dash); border-right: 1px dashed var(--axis-dash); border-radius: 3px; pointer-events: none; }
   /* 「7 日」每天 0 点的分隔线：单条实线；与无采样区段的「淡底 + 虚线边」可区分（见 paintDayLines） */
   .tday { position: absolute; top: 0; border-left: 1px solid var(--axis-dash); pointer-events: none; }
+/* 重置标记（变体 A）：竖虚线 + 顶部「重置」小签；小签带卡片底色，盖在高柱上也读得清 */
+.tres { position: absolute; top: 0; border-left: 1px dashed var(--axis-dash); pointer-events: none; }
+.tres .lb { position: absolute; top: 1px; left: 3px; font-size: 11.5px; line-height: 1;
+  color: var(--text-3); background: var(--card); padding: 2px 5px; border-radius: 4px; white-space: nowrap; }
   .tval { font-size: 9.5px; line-height: 11px; height: 11px; color: var(--text-2b); font-family: var(--mono); white-space: nowrap; }
   .tval.pk { color: var(--text); font-weight: 600; }
   .ttag { font-size: 9.5px; line-height: 11px; height: 11px; color: var(--warn); white-space: nowrap; }
@@ -940,9 +944,55 @@ function chatgptQuotaItems(data) {
   push(rl.secondary_window, '周');
   return items;
 }
+// kimi-code：limits[] 按 window 映射（5 小时窗沿用 limit/remaining 精确口径，260922 拍板）；
+// usages.*.used_ratio 只做补位——新账号 usages 里没有 limit_week、只有 limit_month_*，
+// 通用 walker 认不出 used_ratio 字段，不加显式分支月额度就丢了。
+function kimiQuotaItems(data) {
+  const items = [];
+  for (const l of (data && Array.isArray(data.limits) ? data.limits : [])) {
+    const w = (l && l.window) || {};
+    const label = windowLabel(w);
+    if (!label) continue;
+    const od = (l.detail && typeof l.detail === 'object') ? l.detail : l;
+    const limit = toN(od.limit), rem = toN(od.remaining);
+    if (limit !== undefined && limit > 0 && rem !== undefined) {
+      items.push({ label, current: limit - rem, total: limit, resetTime: od.resetTime, windowDur: windowDurOf(label, w) });
+    }
+  }
+  const seen = new Set(items.map(i => i.label));
+  // 老账号的周额度在顶层 usage（limit/used/remaining/resetTime，实测 reset 与 limit_7d 同窗）——
+  // 旧 walker 对 k==='usage' 无名时默认「周」，这里沿用同一语义。
+  const u0 = data && data.usage;
+  if (u0 && typeof u0 === 'object' && !seen.has(periodOf(u0.name || u0.title) || '周')) {
+    const wl = periodOf(u0.name || u0.title) || '周';
+    const limit = toN(u0.limit), rem = toN(u0.remaining), used = toN(u0.used);
+    const cur = used !== undefined ? used : (limit !== undefined && rem !== undefined ? limit - rem : undefined);
+    if (limit !== undefined && limit > 0 && cur !== undefined) {
+      items.push({ label: wl, current: cur, total: limit, resetTime: u0.resetTime, windowDur: windowDurOf(wl, undefined) });
+      seen.add(wl);
+    }
+  }
+  const usages = (data && data.usages) || {};
+  // total 排前：月额度有 limit_month_total / limit_month_code 两键，先到先得但 total 优先；
+  // 周的命名两种都认（limit_week / limit_7d），月认 limit_month* / limit_30d*
+  const keys = Object.keys(usages).sort((a, b) => (/total/.test(b) ? 1 : 0) - (/total/.test(a) ? 1 : 0));
+  for (const k of keys) {
+    const u = usages[k];
+    if (!u || typeof u !== 'object') continue;
+    const label = /5h/i.test(k) ? '5小时' : /(week|7d)/i.test(k) ? '周' : /(month|30d)/i.test(k) ? '月' : null;
+    if (!label || seen.has(label)) continue;
+    const r = toN(u.used_ratio);
+    if (r === undefined) continue;
+    items.push({ label, percentage: r * 100, resetTime: u.reset_time, windowDur: windowDurOf(label, undefined) });
+    seen.add(label);
+  }
+  return items;
+}
 function extractQuotaItems(provSnap) {
   const data = resolveData(provSnap.data); // SolidStart 文本先解析为对象
-  if (String(provSnap.id || '').split('.')[0] === 'chatgpt') return chatgptQuotaItems(data);
+  const pid = String(provSnap.id || '').split('.')[0];
+  if (pid === 'chatgpt') return chatgptQuotaItems(data);
+  if (pid === 'kimi-code') return kimiQuotaItems(data);
   const items = [];
   const flat = {};
   const balances = [];
@@ -1345,13 +1395,15 @@ function ringTip(lines, cur) {
   }
   const head = cur.balance
     ? '账户余额'
-    : `当前最紧：${SLOT_SHORT[cur.it.label] || cur.it.label} ${cur.pct !== undefined ? cur.pct + '%' : '--'}`;
-  const tail = isExhausted(cur) ? '｜已用尽，暂时无法继续调用' : '';
+    : `关注区间：${SLOT_SHORT[cur.it.label] || cur.it.label} ${cur.pct !== undefined ? cur.pct + '%' : '--'}`;
+  const tail = isExhausted(bindingLine(lines)) ? '｜已用尽，暂时无法继续调用' : '';
   return `${head}｜${parts.join('；')}${tail}`;
 }
 
 function ringMainHtml(lines) {
-  const max = bindingLine(lines);
+  // 关注区间 = maxLine（有月用月、否则周、否则 5h、余额卡用余额，用户 261216 拍板）；
+  // 「最紧」信息仍由 ringTip 的分槽明细与 exhaustedTag 承担，环只负责关注值。
+  const max = maxLine(lines);
   // 无数据也占住环的位置：头部高度与其他卡一致，槽位纵向位置才能跨卡对齐
   if (!max || !max.it) {
     return `<div class="pc-ring-main" title="尚未采集到数据">${ringSvg(0, 46, 4, 'var(--ring-empty)')}
@@ -1765,10 +1817,16 @@ function elemPercent(label, pm, today) {
   const peak = pm && typeof pm.peak === 'number' ? pm.peak : null;
   // 悬停只给「时间：数据」（用户 260922：其余数据没必要）；峰值/采样/重置次数只用于柱高口径核对，
   // 需要时从 trends.json 里看，不占悬停面板。
+  const resets = (pm && pm.resets) || 0;   // 该桶识别到的窗口重置次数（变体 A 标记的数据源）
   return {
     label, value: usage, peak, samples: pm ? (pm.samples || 0) : 0, stub: usage === 0, today,
+    resets,
     note: usage === null ? '无采样' : '',
-    tip: { t: `${label}：${usage === null ? '无采样' : usage.toFixed(2) + '%'}`, r: [] },
+    // 柱高是增量不是原始水位：重置桶的柱不一定比左邻矮，悬停把原因说清（虚线小签同源）
+    tip: {
+      t: `${label}：${usage === null ? '无采样' : usage.toFixed(2) + '%'}`,
+      r: resets > 0 ? [['5 小时窗重置', `×${resets}（该时段内原始数值下跌）`]] : [],
+    },
   };
 }
 function elemMoney(label, b, today) {
@@ -1793,14 +1851,15 @@ function seriesOfDays(k, kind, n) {
   return dates.map((date, i) => {
     const d = byDate[date];
     const today = i === dates.length - 1;
+    const ts = new Date(date + 'T00:00:00').getTime();
     if (!d) {
       return {
-        label: fmtMD(date), value: null, today, note: '无采样',
+        label: fmtMD(date), value: null, today, note: '无采样', ts,
         tip: { t: `${fmtMD(date)}：无采样`, r: [] },
       };
     }
-    if (kind === 'balance') return elemMoney(fmtMD(date), d.balance || null, today);
-    return elemPercent(fmtMD(date), d.pct, today);
+    if (kind === 'balance') { const o = elemMoney(fmtMD(date), d.balance || null, today); o.ts = ts; return o; }
+    const o = elemPercent(fmtMD(date), d.pct, today); o.ts = ts; return o;
   });
 }
 
@@ -1841,10 +1900,13 @@ function seriesOfHours(k, kind, n) {
       else v = sumRound([prev - cur]);
       out.push({
         label, value: v, stub: v === 0, today, topup: note === '充值', note,
+        ts: dt ? dt.getTime() : undefined,
         tip: { t: `${label}：${v === null ? (note || '无采样') : fmtMoney(v)}`, r: [] },
       });
     } else {
-      out.push(elemPercent(label, h && h.pct, today));
+      const el = elemPercent(label, h && h.pct, today);
+      el.ts = dt ? dt.getTime() : undefined;
+      out.push(el);
     }
     if (dt && dt.getHours() === 0) out[out.length - 1].dayFirst = true;   // 每天 0 点 → 天界标记
   }
@@ -1890,10 +1952,11 @@ function seriesOfBuckets(k, kind, mode) {
   const keep = buckets.slice(mode === 'week' ? -13 : -12);
   return keep.map(b => {
     const today = false;
+    const ts = (mode === 'week' ? new Date(b.key + 'T00:00:00') : new Date(b.key + '-01T00:00:00')).getTime();
     if (kind === 'balance') {
       const v = b.sums.length ? sumRound(b.sums) : null;
       return {
-        label: b.label, value: v, stub: v === 0, today,
+        label: b.label, value: v, stub: v === 0, today, ts,
         tip: { t: `${b.label}：${v === null ? '无采样' : fmtMoney(v)}`, r: [] },
       };
     }
@@ -1901,7 +1964,7 @@ function seriesOfBuckets(k, kind, mode) {
     const v = b.peaks.length ? sumRound([b.gains]) : null;
     const peak = b.peaks.length ? Math.max(...b.peaks) : null;
     return {
-      label: b.label, value: v, peak, samples: b.samples, stub: v === 0, today,
+      label: b.label, value: v, peak, samples: b.samples, stub: v === 0, today, ts,
       note: v === null ? '无采样' : '',
       tip: { t: `${b.label}：${v === null ? '无采样' : v.toFixed(2) + '%'}`, r: [] },
     };
@@ -1950,7 +2013,7 @@ function trendChartHtml(kind, series, unit) {
     const v = typeof s.value === 'number' ? s.value : null;
     const tag = s.topup ? `<span class="${dense ? 'tdot' : 'ttag'}">${dense ? '' : '充值'}</span>` : '';
     const tip = `data-tip='${tipAttr(s.tip)}'`;
-    const dl = s.dayFirst ? ' dayfirst' : '';
+    const dl = (s.dayFirst ? ' dayfirst' : '') + (s.mark ? ' resetfirst' : '');
     if (v === null) {
       // 只留一个可被悬停吸附的列（视觉由 paintNoSampleRuns 的区段淡带表达）
       return `<div class="tcol nosample${dl}" ${tip}>${tag}</div>`;
@@ -1998,19 +2061,67 @@ function trendSubLine(prov) {
   const items = extractQuotaItems(prov);
   const lines = SLOT_ORDER.map(k => slotLine(items.find(it => it.label === k)))
     .concat([slotLine(items.find(it => it.label === '余额'))]);
-  const parts = [];
-  for (const l of lines) {
-    if (!l || !l.it) continue;
-    if (l.balance) parts.push(`账户余额 ${currencyMark(l.it.unit)}${Number(l.it.current)}`);
-    else if (l.pct !== undefined) parts.push(`${l.it.label} ${l.pct}%`);
+  // 关注值单一化（用户 261216 拍板）：有月看月、没月看周、只有 5h 才回落 5h、余额卡给余额；
+  // 各槽完整数值仍在首页三槽列与环的悬停明细里，副行不再全列。
+  const focus = maxLine(lines);
+  if (!focus || !focus.it) return '';
+  if (focus.balance) return `账户余额 ${currencyMark(focus.it.unit)}${Number(focus.it.current)}`;
+  return focus.pct !== undefined ? `${focus.it.label} ${focus.pct}%` : '';
+}
+
+// focusResetTimes 关注窗（周/月，固定窗）的历史重置时刻：由最新 resetTime 按窗口回退生成，
+// 落在序列范围内的时间点即重置发生处。5 小时是滚动窗（实测 reset_at 随时间漂移），推不了——
+// 调用方对 5 小时回落到「桶内 resets」原判定。
+function focusResetTimes(label, resetTime, from, to) {
+  let t = toDate(resetTime);   // ISO 与 unix 秒都走 toDate（chatgpt 的 reset_at 是秒级时间戳）
+  if (!isFinite(t)) return [];
+  const back = (x) => {
+    if (label === '月') { const d = new Date(x); d.setMonth(d.getMonth() - 1); return d.getTime(); }
+    return x - 7 * 86400e3;   // 周
+  };
+  const out = [];
+  for (let i = 0; i < 60 && t >= from; i++) {
+    if (t <= to) out.push(t);
+    const n = back(t);
+    if (!(n < t)) break;       // 日历回退没变小（异常防护）
+    t = n;
   }
-  return parts.join(' · ');
+  return out;
 }
 
 function trendCardHtml(prov, k) {
   const kind = trendKindOf(prov);
   const range = trendRangeOf();
   const series = seriesOf(k, kind, range);
+  // 标记源（用户 261216 拍板：重置看最大周期的数据，不是 5h）：
+  // 关注窗是周/月 → 用 resetTime 反推重置时刻落桶；否则（5h 回落/余额/无关注值）→ 沿用桶内 resets。
+  const qitems = extractQuotaItems(prov);
+  const qlines = SLOT_ORDER.map(q => slotLine(qitems.find(it => it.label === q)))
+    .concat([slotLine(qitems.find(it => it.label === '余额'))]);
+  const focus = maxLine(qlines);
+  const focusWin = focus && focus.it && (focus.it.label === '周' || focus.it.label === '月') && focus.it.resetTime
+    ? focus.it : null;
+  for (const s of series) s.mark = s.resets > 0;   // 默认桶源
+  if (focusWin && series.length) {
+    const tss = series.map(s => s.ts).filter(x => typeof x === 'number');
+    if (tss.length === series.length && series.length > 1) {
+      const width = (tss[tss.length - 1] - tss[0]) / (series.length - 1);
+      if (width > 0) {
+        const times = focusResetTimes(focus.it.label, focus.it.resetTime, tss[0], tss[tss.length - 1] + width);
+        for (const s of series) s.mark = false;    // 有关注窗：不标 5h 桶
+        for (const t of times) {
+          const idx = Math.min(series.length - 1, Math.max(0, Math.floor((t - tss[0]) / width + 1e-9)));
+          const s = series[idx];
+          if (!s || s.value === null) continue;   // 没采到数据的柱不挂重置（空档里写「重置」会读成有数据，用户 261217）
+          s.mark = true;
+          if (s.tip && s.tip.r) {
+            s.tip.r.push([`${focus.it.label}额度重置`,
+              new Date(t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })]);
+          }
+        }
+      }
+    }
+  }
   const unit = kind === 'balance' ? '元' : '%';
   const hasData = !!(k && k.total_days > 0);
   const note = kind === 'balance'
@@ -2053,6 +2164,7 @@ function renderTrend() {
   trendAnimateNext = false;
   paintNoSampleRuns();
   paintDayLines();
+  paintResetMarks();
   reapplyTrendHover();
   if (!box.dataset.bound) {
     box.dataset.bound = '1';
@@ -2167,6 +2279,28 @@ function paintDayLines() {
       d.style.left = ((cr.left - pr.left) / pr.width * 100).toFixed(3) + '%';
       d.style.height = (TREND_PLOT_H - TREND_AXIS_H) + 'px';
       plot.insertBefore(d, plot.firstChild);
+    }
+  });
+}
+
+// 重置标记（变体 A，用户 261216 从三选一 demo 拍板）：resets>0 的列，左边界画竖虚线 + 顶部「重置」签。
+// 定位与 .tday 同法（列 rect 百分比，缩放不错位）；但追加在列之后（.tday 插在列前会被高柱挡住，
+// 小签必须盖在柱上才看得见）。只动图表渲染，后端 resets 字段现成。
+function paintResetMarks() {
+  document.querySelectorAll('#trendList .tplot').forEach(plot => {
+    plot.querySelectorAll('.tres').forEach(e => e.remove());
+    const cols = plot.querySelectorAll('.tcol.resetfirst');
+    if (!cols.length) return;
+    const pr = plot.getBoundingClientRect();
+    if (!pr.width) return;
+    for (const col of cols) {
+      const cr = col.getBoundingClientRect();
+      const d = document.createElement('div');
+      d.className = 'tres';
+      d.style.left = ((cr.left - pr.left) / pr.width * 100).toFixed(3) + '%';
+      d.style.height = (TREND_PLOT_H - TREND_AXIS_H) + 'px';
+      d.innerHTML = '<span class="lb">重置</span>';
+      plot.appendChild(d);
     }
   });
 }
