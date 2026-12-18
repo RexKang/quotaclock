@@ -1510,7 +1510,7 @@ function customBuckets(provs) {
       if ((g.keys || []).includes(p.id)) { inGroup.add(p.id); return true; }
       return false;
     }), idx);
-    buckets.push({ title: g.name, items });
+    if (items.length) buckets.push({ title: g.name, items });   // 没有可显示 Key 的组不渲染（用户 261217）
   }
   const rest = sortByIds(provs.filter(p => !inGroup.has(p.id)), idx);
   if (rest.length) buckets.push({ title: '未分组', items: rest });
