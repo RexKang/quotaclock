@@ -930,13 +930,17 @@ function windowDurOf(label, w) {
 }
 
 // chatgpt：wham/usage 的显式映射——通用 walker 认不出 used_percent 这个字段名。
-// 主窗 = 5 小时槽、周窗 = 周槽；reset_at 是 unix 秒，toDate/timeProgress 直接吃。
+// 窗口按 limit_window_seconds 判型（18000=5小时、604800=7天、≥28天=月）：位置不保真——
+// Pro 实测 primary=604800/secondary=null，硬按位置标会把周窗标成 5 小时（用户 261224）。
 function chatgptQuotaItems(data) {
   const rl = data && data.rate_limit;
   if (!rl) return [];
   const items = [];
-  const push = (w, label) => {
+  const push = (w, fallback) => {
     if (w && typeof w.used_percent === 'number') {
+      const sec = Number(w.limit_window_seconds);
+      const label = sec === 18000 ? '5小时' : sec === 604800 ? '周'
+        : (sec >= 28 * 86400 ? '月' : fallback);   // 没给窗长按位置兜底（主窗5小时/次窗周）
       items.push({ label, percentage: w.used_percent, resetTime: w.reset_at });
     }
   };

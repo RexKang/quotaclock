@@ -4,6 +4,12 @@
 
 GitHub Release 的正文由 `scripts/release_notes.py` 从本文件 + git 提交自动拼装（详见 README「发布流程」）。
 
+## [v0.6.3] - 2026-12-24
+
+### 修复
+
+- **ChatGPT (Codex) 窗口标签按 `limit_window_seconds` 判型**（18000=5小时、604800=7天、≥28天=月），不再按位置硬标 primary=5小时/secondary=周——Pro 实测 `primary=604800, secondary=null`（滚动 7 天窗），原硬标会把周窗错标成 5 小时、时间进度也按 5 小时误算；没给窗长时按位置兜底（主窗 5 小时/次窗周）。环徽标、关注区间、时间进度、重置标记随 label 自动对齐。
+
 ## [v0.6.2] - 2026-12-17
 
 ### 修复
